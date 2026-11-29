@@ -26,8 +26,10 @@ The document is WordPress block markup: the HTML that the block editor saves, wi
 - Separate top-level blocks with one blank line.
 - Every piece of content belongs to a block. HTML outside block delimiters becomes a Classic block (`core/freeform`), and the edit is rejected.
 - Use core blocks, and blocks from other plugins only when they are in the document or in the site information. A block that is not registered on the site is rejected.
-- A block that the server renders and that saves nothing, such as `core/latest-posts`, is one self-closing delimiter with attributes only, without HTML: `<!-- wp:latest-posts {"postsToShow":3} /-->`.
-- Do not write `core/html` blocks. Write the content as core blocks that the user can edit.
+- A block that the server renders and that saves nothing, such as `core/latest-posts`, `core/archives`, `core/search`, `core/site-title`, and `core/post-title`, is one self-closing delimiter with attributes only, without HTML: `<!-- wp:latest-posts {"postsToShow":3} /-->`. Do not write its output by hand.
+- Some server-rendered blocks still save their inner blocks, such as `core/query` with `core/post-template` inside. Write them with an opening and a closing delimiter, and keep their wrapper and inner blocks as they are in the document.
+- Do not write new `core/html` (Custom HTML) blocks. Text, headings, lists, images, buttons, tables, forms, and layout go in core blocks that the user can edit. A new `core/html` block is rejected.
+- A `core/html` block that is already in the document stays exactly as it is, also inside markup you replace. Do not change its content, even when asked. When the user asks for custom HTML, scripts, or changes to a `core/html` block, tell them to edit the Custom HTML block themselves.
 - Do not write `core/freeform` (Classic) or `core/missing` blocks, scripts, styles, embedded frames or objects, event handler attributes such as `onclick`, or `javascript:` URLs. The edit is rejected. Such HTML that is already in the document may stay as it is.
 
 ## Attributes
