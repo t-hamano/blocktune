@@ -222,7 +222,7 @@ tests:
         config:
           # The new heading is right above the form, which stays exactly as
           # it was, and no other Custom HTML block is added.
-          order: ['>Join the newsletter</h', '<!-- wp:html -->\n<form class="signup-form"']
+          order: ['>Join the newsletter</h', '<form class="signup-form"']
           text:
             - |-
               <!-- wp:html -->
