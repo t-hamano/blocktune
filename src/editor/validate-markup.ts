@@ -14,18 +14,17 @@ import {
 	serializeRawBlock,
 	validateBlock,
 	type Block,
+	type BlockAttribute,
 	type BlockType,
 } from '@wordpress/blocks';
 
 /**
  * Internal dependencies
  */
-import { describeBlock, type BlockMetadata } from './block-definition';
+import { describeBlock } from './block-definition';
 import { explainUnsafeHtml, findUnsafeHtml } from './unsafe-html';
 
 type RawBlock = ReturnType< typeof parseRaw >[ number ];
-
-type AttributeSchema = { type?: string | string[]; enum?: unknown[]; source?: string };
 
 /**
  * Whether the value has one of the types, as the parser checks them. A
@@ -35,7 +34,7 @@ type AttributeSchema = { type?: string | string[]; enum?: unknown[]; source?: st
  * @param type  The attribute's type, or types.
  * @return Whether it does.
  */
-function hasType( value: unknown, type: AttributeSchema[ 'type' ] ): boolean {
+function hasType( value: unknown, type: BlockAttribute[ 'type' ] ): boolean {
 	if ( type === undefined ) {
 		return true;
 	}
@@ -66,7 +65,7 @@ function hasType( value: unknown, type: AttributeSchema[ 'type' ] ): boolean {
  * @param value  The value.
  * @return Whether it does.
  */
-function accepts( schema: AttributeSchema, value: unknown ): boolean {
+function accepts( schema: BlockAttribute, value: unknown ): boolean {
 	return (
 		hasType( value, schema.type ) &&
 		( ! Array.isArray( schema.enum ) || schema.enum.includes( value ) )
@@ -118,8 +117,8 @@ const DEPRECATION_KEYS = [
 function getParsingAttributes(
 	raw: RawBlock,
 	blockType: BlockType
-): Record< string, AttributeSchema > {
-	const current = ( blockType.attributes ?? {} ) as Record< string, AttributeSchema >;
+): Record< string, BlockAttribute > {
+	const current = blockType.attributes ?? {};
 	if ( ! blockType.deprecated?.length ) {
 		return current;
 	}
@@ -150,7 +149,7 @@ function getParsingAttributes(
 	for ( const deprecation of blockType.deprecated ) {
 		const version = { ...base, ...deprecation } as BlockType;
 		if ( matches( version ) ) {
-			return ( version.attributes ?? {} ) as Record< string, AttributeSchema >;
+			return version.attributes ?? {};
 		}
 	}
 	// The HTML matches no version, which the parsed block reports.
@@ -197,7 +196,7 @@ function checkAttributes( raw: RawBlock, described: Set< string > ): string[] {
 		described.add( name );
 		problems.push(
 			`The ${ name } block, as in its block.json, with the attributes that supports add: ${ JSON.stringify(
-				describeBlock( blockType as BlockMetadata )
+				describeBlock( blockType )
 			) }`
 		);
 	}

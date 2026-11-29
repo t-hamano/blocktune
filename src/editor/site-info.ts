@@ -8,7 +8,7 @@ import { select } from '@wordpress/data';
 /**
  * Internal dependencies
  */
-import { describeBlock, type BlockMetadata } from './block-definition';
+import { describeBlock } from './block-definition';
 
 type Settings = Record< string, any >;
 
@@ -127,9 +127,9 @@ function mergeSettings( settings: Settings ): Settings {
  * @return The site information.
  */
 export function getSiteInfo(): string {
-	const settings = select( blockEditorStore ).getSettings() as Record< string, unknown >;
+	const settings = select( blockEditorStore ).getSettings();
 	const allowedBlockTypes = settings.allowedBlockTypes;
-	const blockTypes = ( getBlockTypes() as BlockMetadata[] )
+	const blockTypes = getBlockTypes()
 		.filter( ( blockType ) => blockType.supports?.inserter !== false )
 		.filter(
 			( blockType ) =>
@@ -142,9 +142,7 @@ export function getSiteInfo(): string {
 	const { getBlockStyles } = select( blocksStore );
 	const styles = Object.fromEntries(
 		blockTypes.flatMap( ( { name } ) => {
-			const names = ( ( getBlockStyles( name ) ?? [] ) as { name: string }[] ).map(
-				( style ) => style.name
-			);
+			const names = ( getBlockStyles( name ) ?? [] ).map( ( style ) => style.name );
 			return names.length ? [ [ name, names ] ] : [];
 		} )
 	);
