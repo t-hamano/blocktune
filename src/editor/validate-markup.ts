@@ -5,6 +5,7 @@ import { parse as parseRaw } from '@wordpress/block-serialization-default-parser
 import {
 	createBlock,
 	getBlockAttributes,
+	getBlockContent,
 	getBlockType,
 	getFreeformContentHandlerName,
 	getUnregisteredTypeHandlerName,
@@ -473,7 +474,9 @@ function autoFix(
 
 /**
  * Collects the content of the blocks that hold HTML as it is, `core/html`
- * and Classic blocks, among the blocks.
+ * and Classic blocks, among the blocks. The content is read as the editor
+ * writes it, since newer versions of `core/html` keep their HTML in
+ * `innerContent` rather than in the `content` attribute.
  *
  * @param blocks The blocks.
  * @return The content.
@@ -482,11 +485,8 @@ export function collectHtml( blocks: Block[] ): Set< string > {
 	const html = new Set< string >();
 	const visit = ( items: Block[] ) =>
 		items.forEach( ( block ) => {
-			if (
-				( block.name === 'core/html' || block.name === 'core/freeform' ) &&
-				typeof block.attributes.content === 'string'
-			) {
-				html.add( block.attributes.content.trim() );
+			if ( block.name === 'core/html' || block.name === 'core/freeform' ) {
+				html.add( getBlockContent( block ).trim() );
 			}
 			visit( block.innerBlocks );
 		} );
