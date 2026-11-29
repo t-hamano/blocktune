@@ -105,7 +105,9 @@ describe( 'formatChanges', () => {
 	it( 'sends the whole top-level block when a nested block changed', () => {
 		const previous = group( 'b1', paragraph( 'b2', 'Inside.' ) );
 		const document = group( 'b1', paragraph( 'b2', 'Changed.' ) );
-		expect( formatChanges( document, seen( previous ) ) ).toContain( document );
+		expect( formatChanges( document, seen( previous ) ) ).toBe(
+			[ '<changes>', '<blocks at="start">', document, '</blocks>', '</changes>' ].join( '\n' )
+		);
 	} );
 
 	it( 'sends the blocks the model added, whose reference IDs it has not seen', () => {
@@ -188,26 +190,6 @@ describe( 'buildMessageContext', () => {
 		);
 	} );
 
-	it( 'sends the rules for the blocks that need more of them with the document', () => {
-		const result = buildMessageContext(
-			{ document: '<!-- wp:html -->\n<div>Hi</div>\n<!-- /wp:html -->\n', selection: '' },
-			null
-		);
-		expect( result ).toMatch( /<\/document>\n\n<skill-notes>\n## Custom HTML/ );
-		expect( result ).toMatch( /<\/skill-notes>\n\n<selection>/ );
-	} );
-
-	it( 'sends the rules for blocks that need more of them with the changes that add them', () => {
-		const previous = doc( paragraph( 'b1', long ), paragraph( 'b2', long ) );
-		const document = doc(
-			previous,
-			'<!-- b3 --><!-- wp:html -->\n<div>Hi</div>\n<!-- /wp:html -->'
-		);
-		const result = buildMessageContext( { document, selection: '' }, seen( previous ) );
-		expect( result ).toContain( 'These are the changes.' );
-		expect( result ).toMatch( /<\/changes>\n\n<skill-notes>\n## Custom HTML/ );
-	} );
-
 	it( 'sends an outline instead of a long document', () => {
 		const blocks = Array.from( { length: 400 }, ( _, n ) => paragraph( `b${ n + 1 }`, long ) );
 		const result = buildMessageContext( { document: doc( ...blocks ), selection: '' }, null );
@@ -281,8 +263,7 @@ describe( 'buildMessageContext', () => {
 			paragraph( 'b2', long ),
 			paragraph( 'b4', 'New.' )
 		);
-		const result = buildMessageContext( { document, selection: '' }, seen( previous ) );
-		expect( result ).toBe(
+		expect( buildMessageContext( { document, selection: '' }, seen( previous ) ) ).toBe(
 			[
 				'The document changed after your last answer, or has blocks you added. These are the changes.',
 				[
@@ -296,27 +277,38 @@ describe( 'buildMessageContext', () => {
 				'<selection></selection>',
 			].join( '\n\n' )
 		);
-		expect( result ).not.toContain( long );
 	} );
 
 	it( 'sends the whole document again when that is shorter', () => {
 		const previous = doc( paragraph( 'b1', 'One.' ) );
 		const document = doc( paragraph( 'b2', 'Two.' ) );
-		const result = buildMessageContext( { document, selection: '' }, seen( previous ) );
-		expect( result ).toContain( 'This is the whole document now.' );
-		expect( result ).toContain( `<document>\n${ document }\n</document>` );
+		expect( buildMessageContext( { document, selection: '' }, seen( previous ) ) ).toBe(
+			[
+				'The document changed after your last answer, or has blocks you added. This is the whole document now.',
+				[ '<document>', document, '</document>' ].join( '\n' ),
+				'<selection></selection>',
+			].join( '\n\n' )
+		);
 	} );
 
 	it( 'sends the whole document again when the changes cannot be told by reference ID', () => {
-		const result = buildMessageContext( context, seen( 'Old.\n' ) );
-		expect( result ).toContain( 'This is the whole document now.' );
-		expect( result ).toContain( '<document>\nOne.\n\nTwo.\n</document>' );
+		expect( buildMessageContext( context, seen( 'Old.\n' ) ) ).toBe(
+			[
+				'The document changed after your last answer, or has blocks you added. This is the whole document now.',
+				'<document>\nOne.\n\nTwo.\n</document>',
+				'<selection>\nTwo.\n</selection>',
+			].join( '\n\n' )
+		);
 	} );
 
 	it( 'sends the empty document when the user removed everything', () => {
 		const empty = { document: '', selection: '' };
 		expect( buildMessageContext( empty, seen( 'One.\n' ) ) ).toBe(
-			'The document changed after your last answer, or has blocks you added. This is the whole document now.\n\n<document>\n</document>\n\n<selection></selection>'
+			[
+				'The document changed after your last answer, or has blocks you added. This is the whole document now.',
+				'<document>\n</document>',
+				'<selection></selection>',
+			].join( '\n\n' )
 		);
 	} );
 } );

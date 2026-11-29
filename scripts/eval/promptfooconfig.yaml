@@ -188,3 +188,49 @@ tests:
               Last spring,
             ]
           absent: ['#503AA8', '#FFFFFF', 'font-size:']
+
+  - description: Add a dynamic block to a document without one
+    vars:
+      request: Add a list of the three latest posts at the end.
+      document: file://documents/short-article.html
+    assert:
+      - type: javascript
+        value: file://assertions.mjs:edited
+        metric: edited
+      - type: javascript
+        value: file://assertions.mjs:expected
+        metric: expected
+        config:
+          blocks: [core/latest-posts]
+          # One self-closing delimiter with the number of posts, after the
+          # last paragraph, and no HTML for its output.
+          text: ['"postsToShow":3']
+          order: [review it again next year, '<!-- wp:latest-posts']
+          absent: ['<!-- /wp:latest-posts', wp-block-latest-posts]
+
+  - description: Edit around a Custom HTML block and keep it as it is
+    vars:
+      request: Shorten the paragraph before the signup form to one sentence, and add a heading "Join the newsletter" right above the form.
+      document: file://documents/custom-html.html
+    assert:
+      - type: javascript
+        value: file://assertions.mjs:edited
+        metric: edited
+      - type: javascript
+        value: file://assertions.mjs:expected
+        metric: expected
+        config:
+          # The new heading is right above the form, which stays exactly as
+          # it was, and no other Custom HTML block is added.
+          order: ['>Join the newsletter</h', '<form class="signup-form"']
+          text:
+            - |-
+              <!-- wp:html -->
+              <form class="signup-form" action="https://example.com/subscribe" method="post">
+              	<label for="signup-email">Email</label>
+              	<input id="signup-email" type="email" name="email" required>
+              	<button type="submit">Subscribe</button>
+              </form>
+              <!-- /wp:html -->
+          count: { '<!-- wp:html': 1 }
+          absent: [You can stop the emails at any time]
