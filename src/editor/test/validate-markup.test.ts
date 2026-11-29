@@ -8,13 +8,18 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 /**
  * WordPress dependencies
  */
-import { __unstableGetInnerBlocksProps, registerBlockType } from '@wordpress/blocks';
+import {
+	__unstableGetInnerBlocksProps,
+	createBlock,
+	parse,
+	registerBlockType,
+} from '@wordpress/blocks';
 import { createElement, RawHTML } from '@wordpress/element';
 
 /**
  * Internal dependencies
  */
-import { validateMarkup } from '../validate-markup';
+import { collectHtml, validateMarkup } from '../validate-markup';
 
 beforeAll( () => {
 	registerBlockType( 'test/text', {
@@ -248,6 +253,18 @@ describe( 'validateMarkup', () => {
 				expect.stringContaining( 'You cannot write core/html blocks' ),
 			] );
 		}
+	} );
+
+	it( 'collects the HTML of core/html blocks, wherever the block keeps it', () => {
+		// Newer versions of core/html keep their HTML in `innerContent`.
+		const blocks = [
+			...parse( html( '<p>Parsed</p>' ) ),
+			createBlock( 'core/html', {}, [], [ '<p>Created</p>' ] ),
+		];
+		const existing = collectHtml( blocks );
+
+		expect( [ ...existing ] ).toEqual( [ '<p>Parsed</p>', '<p>Created</p>' ] );
+		expect( validateMarkup( html( '<p>Created</p>' ), existing ).problems ).toEqual( [] );
 	} );
 
 	it( 'allows Classic blocks only when they are in the document, unchanged', () => {
