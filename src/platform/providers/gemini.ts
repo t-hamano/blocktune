@@ -26,12 +26,14 @@ export const GEMINI_THINKING_LEVEL = 'low';
 
 /**
  * The edit tool, as a function declaration of Google's Gemini API. It is
- * made from the shared tool, so every provider gets the same tool.
+ * made from the shared tool, so every provider gets the same tool. Its
+ * schema goes as JSON Schema, since the attributes of a block are an object
+ * without fixed properties, which Gemini's own schema does not take.
  */
 export const GEMINI_EDIT_TOOL = {
 	name: EDIT_TOOL.name,
 	description: EDIT_TOOL.description,
-	parameters: EDIT_TOOL.input_schema,
+	parametersJsonSchema: EDIT_TOOL.input_schema,
 };
 
 /**

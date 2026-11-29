@@ -24,6 +24,7 @@ import { findProtectedChange, isSameBlock } from './protected-attributes';
 import { collectUnsafeHtml } from './unsafe-html';
 import type { SeenBlocks } from './seen-blocks';
 import { createSeenBlocks } from './seen-blocks';
+import { blocksToMarkup } from './block-input';
 import { collectHtml, validateMarkup } from './validate-markup';
 
 /**
@@ -159,6 +160,28 @@ export function createBlockTarget(
 		}
 		autoFix = fix;
 		return blocks;
+	}
+
+	/**
+	 * Reads the new blocks of an edit. The model writes them as their names
+	 * and attributes, which become markup first, or as markup.
+	 *
+	 * @param edit The model's edit.
+	 * @return The blocks, or the reason.
+	 */
+	function readEditBlocks( edit: AiEdit ): Block[] | string {
+		if ( ! edit.blocks ) {
+			return readBlocks( edit.markup );
+		}
+		const input = blocksToMarkup( edit.blocks );
+		if ( input.markup === null ) {
+			return [
+				'The edit was not applied, because the blocks have these problems:',
+				...input.problems.map( ( problem ) => `- ${ problem }` ),
+				'Fix the blocks, and call edit_blocks again.',
+			].join( '\n' );
+		}
+		return readBlocks( input.markup );
 	}
 
 	/**
@@ -428,7 +451,7 @@ export function createBlockTarget(
 			return { status: 'applied', refs: [] };
 		}
 
-		const blocks = readBlocks( edit.markup );
+		const blocks = readEditBlocks( edit );
 		if ( typeof blocks === 'string' ) {
 			return failed( blocks );
 		}
@@ -594,7 +617,7 @@ export function createBlockTarget(
 			anchor = clientIds[ clientIds.length - 1 ];
 		}
 
-		const blocks = readBlocks( edit.markup );
+		const blocks = readEditBlocks( edit );
 		if ( typeof blocks === 'string' ) {
 			return failed( blocks );
 		}

@@ -24,9 +24,22 @@ export type AiMessage =
 	  };
 
 /**
- * An edit the AI assistant makes to the document.
+ * A block the AI assistant writes: its name, its attributes, and its inner
+ * blocks. The editor writes the block's HTML from them, the way the block
+ * saves it.
  */
-export type AiEdit =
+export type AiBlock = {
+	name: string;
+	attributes?: Record< string, unknown >;
+	innerBlocks?: AiBlock[];
+};
+
+/**
+ * An edit the AI assistant makes to the document. The new blocks come in
+ * `blocks`, or as block markup in `markup`. Selected text and `replace_text`
+ * take only `markup`.
+ */
+export type AiEdit = (
 	| {
 			/**
 			 * Replaces the selection it was given.
@@ -70,7 +83,8 @@ export type AiEdit =
 			action: 'replace_text';
 			find: string;
 			markup: string;
-	  };
+	  }
+) & { blocks?: AiBlock[] };
 
 /**
  * What became of an edit:

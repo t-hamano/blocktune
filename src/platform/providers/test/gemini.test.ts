@@ -55,7 +55,7 @@ describe( 'GEMINI_EDIT_TOOL', () => {
 		expect( GEMINI_EDIT_TOOL ).toEqual( {
 			name: EDIT_TOOL.name,
 			description: EDIT_TOOL.description,
-			parameters: EDIT_TOOL.input_schema,
+			parametersJsonSchema: EDIT_TOOL.input_schema,
 		} );
 	} );
 } );

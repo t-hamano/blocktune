@@ -42,4 +42,16 @@ describe( 'toEdit', () => {
 		expect( toEdit( { action: 'replace_text', find: '', markup: 'new' } ) ).toBeNull();
 		expect( toEdit( { action: 'replace_text', find: 1, markup: 'new' } ) ).toBeNull();
 	} );
+
+	it( 'reads new blocks given by their names and attributes', () => {
+		const blocks = [ { name: 'core/paragraph', attributes: { content: 'New' } } ];
+		expect( toEdit( { action: 'replace_block', ref: 'b1', blocks } ) ).toEqual( {
+			action: 'replace_block',
+			ref: 'b1',
+			markup: '',
+			blocks,
+		} );
+		expect( toEdit( { action: 'append', blocks: [] } ) ).toBeNull();
+		expect( toEdit( { action: 'append', blocks: 'core/paragraph' } ) ).toBeNull();
+	} );
 } );

@@ -97,6 +97,20 @@ describe( 'createSelectionTarget', () => {
 		expect( documentNow() ).toBe( paragraph( 'One four three' ) );
 	} );
 
+	it( 'rejects blocks for the selected text', () => {
+		const [ id ] = setUp( 'One two three' );
+		selectText( id, 4, 7 );
+
+		expect(
+			createSelectionTarget().apply( {
+				action: 'replace',
+				markup: '',
+				blocks: [ { name: 'test/text', attributes: { content: '2' } } ],
+			} )
+		).toEqual( { status: 'failed', reason: expect.stringContaining( 'Write it in "markup"' ) } );
+		expect( documentNow() ).toBe( paragraph( 'One two three' ) );
+	} );
+
 	it( 'rejects block markup for the selected text', () => {
 		const [ id ] = setUp( 'One two' );
 		selectText( id, 0, 3 );

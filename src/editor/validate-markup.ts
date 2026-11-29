@@ -23,7 +23,7 @@ import { explainUnsafeHtml, findUnsafeHtml } from './unsafe-html';
 
 type RawBlock = ReturnType< typeof parseRaw >[ number ];
 
-type AttributeSchema = { type?: string | string[]; enum?: unknown[]; source?: string };
+export type AttributeSchema = { type?: string | string[]; enum?: unknown[]; source?: string };
 
 /**
  * Whether the value has one of the types, as the parser checks them. A
@@ -64,7 +64,7 @@ function hasType( value: unknown, type: AttributeSchema[ 'type' ] ): boolean {
  * @param value  The value.
  * @return Whether it does.
  */
-function accepts( schema: AttributeSchema, value: unknown ): boolean {
+export function accepts( schema: AttributeSchema, value: unknown ): boolean {
 	return (
 		hasType( value, schema.type ) &&
 		( ! Array.isArray( schema.enum ) || schema.enum.includes( value ) )

@@ -44,18 +44,18 @@ export function buildSystemPrompt(
 		'The context ends with <selection>. When the user has selected blocks, it holds their block markup. When it is empty, nothing is selected.',
 		'When the user has selected text inside a block, it is <selection type="text" in="b12">, which holds the selected text as inline HTML, and "in" is the reference ID of the block.',
 		'Each block in <document> and <selection>, also nested blocks, has a reference ID in a comment before it, such as <!-- b12 -->. The IDs are not part of the content, and stay with the block through the conversation.',
-		'When the user asks you to write or change content, edit the document with the edit_blocks tool, in block markup.',
-		'When there is a selection, edit it with "replace" or "insert_after". Do not include the <selection> tags in your markup.',
+		'When the user asks you to write or change content, edit the document with the edit_blocks tool. Write new blocks in "blocks", by their names and attributes, and the editor writes their HTML. Use "markup" only for selected text and for "replace_text".',
+		'When there is a selection, edit it with "replace" or "insert_after". Do not include the <selection> tags in your edit.',
 		'For selected text, "replace" replaces only that text, and its markup is inline HTML: text with inline tags such as <strong>, <em>, or <a>, without block comments or tags such as <p>. Keep the inline tags of the selected text unless the user asks to change them. "insert_after" adds blocks after the block that holds the text.',
 		'To change other places, use "replace_block", "insert_before", "insert_after", or "delete_block" with the reference ID of a block in "ref", or "append". When nothing is selected, decide from the request and the document which blocks to change.',
 		'For a small change inside a block, such as a word or a sentence, use "replace_text" instead of writing the whole block again.',
 		'Some blocks show content that is kept outside the document, such as template parts (core/template-part), synced patterns (core/block), navigation menus (core/navigation), and the post content in a template (core/post-content). The document has them without their content, which cannot be edited here. When the user asks to change it, tell them to open the block in its own editor and ask there. You can still move, replace, or delete the block itself.',
-		'Use only reference IDs of blocks that are in the document now, from <document>, <changes>, or <selection>, or from the results of your edits. Do not write reference IDs in your markup.',
+		'Use only reference IDs of blocks that are in the document now, from <document>, <changes>, or <selection>, or from the results of your edits. Do not write reference IDs in your blocks or markup.',
 		'When the user only asks a question, answer it without editing.',
 		'Every time you edit, also for a small change or for blocks you added earlier, first briefly say what you changed, then call the tools in the same answer. The edits are applied when your answer ends, and the user reads your words with them, so write as if they are done. Do not repeat the content you write.',
 		'Make all the edits of your answer together, since the answer ends with them. Write nothing before an edit only when another edit in this answer needs its result, such as the reference IDs of the blocks it adds: then you get the result, and say what you changed before the next edit.',
 		'When the results of your tool calls come back to you, the user did not see the words you wrote before the calls. If you edit next, also after reading the document, again say what you change before the edits. Otherwise, say what you changed.',
-		'Follow the rules in <skill name="block-markup"> whenever you write block markup. When the document has blocks that need more rules, <skill-notes> after it has them.'
+		'Follow the rules in <skill name="block-markup"> whenever you write blocks. When the document has blocks that need more rules, <skill-notes> after it has them.'
 	);
 	if ( siteInfo ) {
 		lines.push(

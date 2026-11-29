@@ -195,6 +195,67 @@ describe( 'createBlockTarget', () => {
 		expect( documentNow() ).toBe( paragraph( 'New' ) );
 	} );
 
+	it( 'writes the HTML of blocks given by their names and attributes', () => {
+		const [ first ] = setUp( 'One' );
+		dispatch( blockEditorStore ).selectBlock( first );
+		const target = createBlockTarget();
+
+		expect(
+			target.apply( {
+				action: 'replace',
+				markup: '',
+				blocks: [ { name: 'test/paragraph', attributes: { content: 'New' } } ],
+			} )
+		).toEqual( { status: 'applied', refs: [ expect.any( String ) ] } );
+		expect(
+			target.apply( {
+				action: 'insert_after',
+				markup: '',
+				blocks: [
+					{
+						name: 'test/list',
+						innerBlocks: [ { name: 'test/list-item', attributes: { content: 'Item' } } ],
+					},
+				],
+			} )
+		).toEqual( { status: 'applied', refs: [ expect.any( String ) ] } );
+
+		expect( documentNow() ).toBe(
+			[
+				paragraph( 'New' ),
+				'<!-- wp:test/list -->\n<ul><!-- wp:test/list-item -->\n<li>Item</li>\n<!-- /wp:test/list-item --></ul>\n<!-- /wp:test/list -->',
+			].join( '\n\n' )
+		);
+	} );
+
+	it( 'does not apply blocks with names, attributes, or inner blocks they cannot have, and tells why', () => {
+		const [ first ] = setUp( 'One' );
+		dispatch( blockEditorStore ).selectBlock( first );
+		const target = createBlockTarget();
+		const apply = ( blocks: unknown[] ) =>
+			target.apply( { action: 'replace', markup: '', blocks: blocks as never } );
+
+		expect( apply( [ { name: 'test/missing' } ] ) ).toEqual( {
+			status: 'failed',
+			reason: expect.stringContaining( '"test/missing", which is not a block of this site' ),
+		} );
+		expect( apply( [ { name: 'test/paragraph', attributes: { text: 'New' } } ] ) ).toEqual( {
+			status: 'failed',
+			reason: expect.stringContaining( '"text" is not an attribute of the test/paragraph block' ),
+		} );
+		expect( apply( [ { name: 'test/paragraph', attributes: { content: 1 } } ] ) ).toEqual( {
+			status: 'failed',
+			reason: expect.stringContaining( 'Use a value of type string' ),
+		} );
+		expect(
+			apply( [ { name: 'test/paragraph', innerBlocks: [ { name: 'test/paragraph' } ] } ] )
+		).toEqual( {
+			status: 'failed',
+			reason: expect.stringContaining( 'blocks[0] (test/paragraph) takes no inner blocks' ),
+		} );
+		expect( documentNow() ).toBe( paragraph( 'One' ) );
+	} );
+
 	it( 'drops the edit when the selected blocks are gone', () => {
 		const [ first ] = setUp( 'One' );
 		dispatch( blockEditorStore ).selectBlock( first );

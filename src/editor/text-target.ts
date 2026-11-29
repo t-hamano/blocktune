@@ -167,9 +167,17 @@ export function createTextTarget( selection: TextSelection, root?: string ): Edi
 		getDocument: blockTarget.getDocument,
 		markRead: blockTarget.markRead,
 		apply( edit ) {
-			return edit.action === 'replace'
-				? seen.track( () => replaceRange( edit.markup ) )
-				: blockTarget.apply( edit );
+			if ( edit.action !== 'replace' ) {
+				return blockTarget.apply( edit );
+			}
+			if ( edit.blocks ) {
+				return {
+					status: 'failed',
+					reason:
+						'Selected text is replaced with inline HTML. Write it in "markup", without "blocks".',
+				};
+			}
+			return seen.track( () => replaceRange( edit.markup ) );
 		},
 	};
 }

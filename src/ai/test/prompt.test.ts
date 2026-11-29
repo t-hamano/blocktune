@@ -51,7 +51,7 @@ describe( 'buildSystemPrompt', () => {
 		const prompt = buildSystemPrompt( '# Title\n' );
 		expect( prompt ).toContain( '<skill name="block-markup">' );
 		expect( prompt ).toContain( '# Block markup' );
-		expect( prompt ).toContain( '<!-- wp:paragraph -->' );
+		expect( prompt ).toContain( '"name": "core/paragraph"' );
 		expect( prompt ).not.toContain( 'gutenberg:' );
 	} );
 
@@ -61,11 +61,9 @@ describe( 'buildSystemPrompt', () => {
 		expect( prompt ).not.toContain( '<script>' );
 	} );
 
-	it( 'keeps the escapes for JSON strings written out', () => {
-		const backslash = String.fromCharCode( 92 );
-		expect( buildSystemPrompt( '# Title\n' ) ).toContain(
-			`${ backslash }u002d${ backslash }u002d`
-		);
+	it( 'asks for new blocks by their names and attributes', () => {
+		const prompt = buildSystemPrompt( '# Title\n' );
+		expect( prompt ).toContain( 'Write new blocks in "blocks", by their names and attributes' );
 	} );
 
 	it( 'adds the site information after the rules', () => {

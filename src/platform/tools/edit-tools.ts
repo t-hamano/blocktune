@@ -6,7 +6,7 @@ import { __ } from '@wordpress/i18n';
 /**
  * Internal dependencies
  */
-import type { AiChatRequest, AiEdit, AiEditResult } from '..';
+import type { AiBlock, AiChatRequest, AiEdit, AiEditResult } from '..';
 import { endToolRequest, trackRequestText } from './answer-text';
 import { runRead } from './read-tools';
 
@@ -26,6 +26,32 @@ const MAX_RETRIES = 3;
 const MAX_REQUESTS = 10;
 
 /**
+ * A block, as the model writes it in the edit tool. Inner blocks have the
+ * same shape. The schema does not repeat itself for them, since not every
+ * provider takes a schema that refers to itself.
+ */
+const BLOCK_SCHEMA = {
+	type: 'object',
+	properties: {
+		name: {
+			type: 'string',
+			description: 'The block name, with its namespace, such as "core/paragraph".',
+		},
+		attributes: {
+			type: 'object',
+			description:
+				'The attributes of the block, also those it keeps in its HTML, such as the "content" of a paragraph as inline HTML, or the "url" and "alt" of an image. Leave out attributes with their default value.',
+		},
+		innerBlocks: {
+			type: 'array',
+			description: 'The inner blocks, in order, each in the same shape as this block.',
+			items: { type: 'object' },
+		},
+	},
+	required: [ 'name' ],
+};
+
+/**
  * The tool the model edits the document with, in the shape of Anthropic's
  * Messages API. The other providers convert it to their own shape, so every
  * provider gets the same tool.
@@ -34,9 +60,10 @@ export const EDIT_TOOL = {
 	name: 'edit_blocks',
 	description: [
 		'Edits the document in the block editor. Call it once for each change.',
-		'"replace" replaces the selected blocks with the markup. "insert_after" without "ref" inserts the markup after the selected blocks, or at the end of the document when nothing is selected.',
-		'With "ref", the reference ID of a block in the document, "replace_block" replaces that block, inner blocks included, "insert_before" and "insert_after" insert the markup before or after it, and "delete_block" removes it. "append" adds the markup to the end of the document.',
-		'"replace_text" replaces the "find" text, which must appear only once in the document, with the markup, for small changes such as a word or a sentence.',
+		'The new blocks go in "blocks". The editor writes their HTML.',
+		'"replace" replaces the selected blocks with the blocks, or selected text with the "markup". "insert_after" without "ref" inserts the blocks after the selection, or at the end of the document when nothing is selected.',
+		'With "ref", the reference ID of a block in the document, "replace_block" replaces that block, inner blocks included, "insert_before" and "insert_after" insert the blocks before or after it, and "delete_block" removes it. "append" adds the blocks to the end of the document.',
+		'"replace_text" replaces the "find" text, which must appear only once in the document, with the "markup", for small changes such as a word or a sentence.',
 	].join( ' ' ),
 	// Long markup arrives as it is written, instead of all at once at the end.
 	eager_input_streaming: true,
@@ -65,10 +92,16 @@ export const EDIT_TOOL = {
 				description:
 					'For "replace_text", the markup to replace, copied exactly from the document. It may be text inside a block, or whole blocks.',
 			},
+			blocks: {
+				type: 'array',
+				description:
+					'The new blocks, in order. Not for selected text, "replace_text", or "delete_block".',
+				items: BLOCK_SCHEMA,
+			},
 			markup: {
 				type: 'string',
 				description:
-					'The new content, as block markup. For "replace_text", what replaces "find". Empty for "delete_block".',
+					'For selected text, the inline HTML that replaces it. For "replace_text", the markup that replaces "find".',
 			},
 		},
 		required: [ 'action' ],
@@ -100,22 +133,36 @@ export function describeApplied( refs: string[] | undefined, autoFix?: string ):
  * @return The edit, or `null` when the input does not match the tool.
  */
 export function toEdit( input: unknown ): AiEdit | null {
-	const { action, markup = '', ref, find } = ( input ?? {} ) as Record< string, unknown >;
-	if ( typeof markup !== 'string' || ( ref !== undefined && typeof ref !== 'string' ) ) {
+	const {
+		action,
+		markup = '',
+		ref,
+		find,
+		blocks: given,
+	} = ( input ?? {} ) as Record< string, unknown >;
+	if (
+		typeof markup !== 'string' ||
+		( ref !== undefined && typeof ref !== 'string' ) ||
+		( given !== undefined && ! Array.isArray( given ) )
+	) {
 		return null;
 	}
+	// The editor checks each block when it applies the edit, and tells the
+	// model what is wrong with it.
+	const blocks = given?.length ? { blocks: given as AiBlock[] } : {};
+	const content = markup || 'blocks' in blocks;
 	switch ( action ) {
 		case 'replace':
 		case 'append':
-			return markup ? { action, markup } : null;
+			return content ? { action, markup, ...blocks } : null;
 		case 'insert_after':
-			if ( ! markup ) {
+			if ( ! content ) {
 				return null;
 			}
-			return ref ? { action, ref, markup } : { action, markup };
+			return ref ? { action, ref, markup, ...blocks } : { action, markup, ...blocks };
 		case 'replace_block':
 		case 'insert_before':
-			return ref && markup ? { action, ref, markup } : null;
+			return ref && content ? { action, ref, markup, ...blocks } : null;
 		case 'delete_block':
 			return ref ? { action, ref, markup: '' } : null;
 		case 'replace_text':

@@ -296,7 +296,7 @@ export function toAnthropicEvents( answer: any ): AnswerEvent[] {
  * What the model is told when its call of the edit tool does not match the
  * tool.
  */
-const INVALID_EDIT = `Call ${ EDIT_TOOL.name } with "action" set to one of ${ EDIT_TOOL.input_schema.properties.action.enum.join( ', ' ) }, "markup" set to block markup, for "replace_block", "insert_before", and "delete_block", "ref" set to the reference ID of a block, and for "replace_text", "find" set to the text to replace.`;
+const INVALID_EDIT = `Call ${ EDIT_TOOL.name } with "action" set to one of ${ EDIT_TOOL.input_schema.properties.action.enum.join( ', ' ) }, "blocks" set to the new blocks, or "markup" set to the inline HTML for selected text or the new text for "replace_text", for "replace_block", "insert_before", and "delete_block", "ref" set to the reference ID of a block, and for "replace_text", "find" set to the text to replace.`;
 
 /**
  * Connects the AI assistant to Anthropic through the plugin's relay, which
