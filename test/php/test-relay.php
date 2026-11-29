@@ -190,8 +190,13 @@ class Test_Relay extends WP_UnitTestCase {
 						array(
 							'functionDeclarations' => array(
 								array(
-									'name'        => 'edit_blocks',
-									'description' => 'Edits the document.',
+									'name'                 => 'edit_blocks',
+									'description'          => 'Edits the document.',
+									'parametersJsonSchema' => array( 'type' => 'object' ),
+								),
+								array(
+									'name'        => 'read_blocks',
+									'description' => 'Reads blocks.',
 									'parameters'  => array( 'type' => 'object' ),
 								),
 							),

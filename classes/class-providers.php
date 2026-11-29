@@ -91,7 +91,7 @@ class Providers {
 				'contents',
 				'tools'            => array(
 					array(
-						'functionDeclarations' => array( array( 'name', 'description', 'parameters' ) ),
+						'functionDeclarations' => array( array( 'name', 'description', 'parameters', 'parametersJsonSchema' ) ),
 					),
 				),
 				'generationConfig' => array( 'maxOutputTokens', 'thinkingConfig' ),
