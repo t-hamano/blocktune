@@ -7,7 +7,7 @@ import isEqual from 'fast-deep-equal';
  * WordPress dependencies
  */
 import type { Block } from '@wordpress/blocks';
-import { getBlockType } from '@wordpress/blocks';
+import { createBlock, getBlockType, parse, serialize } from '@wordpress/blocks';
 
 /**
  * Attributes the AI never changes: they lock blocks, and hold the block's
@@ -29,19 +29,44 @@ function isSame( value: unknown, parsed: unknown ): boolean {
 }
 
 /**
+ * Reads a block as the editor does when its markup leaves the protected
+ * attributes out. A deprecation of the block can add them, such as the
+ * binding to the post's date that an old post date block is migrated to.
+ *
+ * @param block The block.
+ * @return The attributes of the block read back.
+ */
+function readWithoutProtected( block: Block ): Record< string, unknown > {
+	const attributes = Object.fromEntries(
+		Object.entries( block.attributes ).filter(
+			( [ key ] ) => ! PROTECTED_ATTRIBUTES.includes( key )
+		)
+	);
+	const [ read ] = parse( serialize( createBlock( block.name, attributes ) ) );
+	return read?.attributes ?? {};
+}
+
+/**
  * Finds a protected attribute that a new block carries, other than its
- * default.
+ * default and the value the editor gives the block itself when it reads
+ * markup without it.
  *
  * @param block The new block.
  * @return The attribute's name, or `undefined`.
  */
 function findCarried( block: Block ): string | undefined {
 	const defaults = getBlockType( block.name )?.attributes ?? {};
-	return PROTECTED_ATTRIBUTES.find(
-		( key ) =>
-			block.attributes[ key ] !== undefined &&
-			! isSame( defaults[ key ]?.default, block.attributes[ key ] )
-	);
+	let own: Record< string, unknown > | undefined;
+	return PROTECTED_ATTRIBUTES.find( ( key ) => {
+		if (
+			block.attributes[ key ] === undefined ||
+			isSame( defaults[ key ]?.default, block.attributes[ key ] )
+		) {
+			return false;
+		}
+		own ??= readWithoutProtected( block );
+		return ! isSame( own[ key ], block.attributes[ key ] );
+	} );
 }
 
 /**
