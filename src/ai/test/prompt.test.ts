@@ -18,6 +18,7 @@ describe( 'buildSystemPrompt', () => {
 	it( 'explains the context that comes with the messages', () => {
 		const prompt = buildSystemPrompt( '# Title\n' );
 		expect( prompt ).toContain( '<document>' );
+		expect( prompt ).toContain( '<block-types>' );
 		expect( prompt ).toContain( '<selection>' );
 	} );
 

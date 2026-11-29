@@ -215,6 +215,37 @@ describe( 'buildMessageContext', () => {
 		);
 	} );
 
+	it( 'describes the block types of the selection before it', () => {
+		const blockTypes = [ { name: 'core/heading' }, { name: 'core/paragraph' } ];
+		expect( buildMessageContext( { ...context, blockTypes }, seen( context.document ) ) ).toBe(
+			`<block-types>\n${ JSON.stringify( blockTypes ) }\n</block-types>\n\n<selection>\nTwo.\n</selection>`
+		);
+	} );
+
+	it( 'does not describe the block types the conversation described already', () => {
+		const heading = { name: 'core/heading' };
+		const paragraphType = { name: 'core/paragraph' };
+		const earlier = [
+			{
+				role: 'user' as const,
+				text: `<block-types>\n${ JSON.stringify( [ paragraphType ] ) }\n</block-types>\n\n<selection>\nTwo.\n</selection>\n\nShorten it.`,
+			},
+			{ role: 'assistant' as const, text: 'I shortened it.' },
+		];
+		const withTypes = { ...context, blockTypes: [ heading, paragraphType ] };
+
+		expect( buildMessageContext( withTypes, seen( context.document ), earlier ) ).toBe(
+			`<block-types>\n${ JSON.stringify( [ heading ] ) }\n</block-types>\n\n<selection>\nTwo.\n</selection>`
+		);
+		expect(
+			buildMessageContext(
+				{ ...context, blockTypes: [ paragraphType ] },
+				seen( context.document ),
+				earlier
+			)
+		).toBe( '<selection>\nTwo.\n</selection>' );
+	} );
+
 	it( 'says which block holds selected text', () => {
 		expect(
 			buildMessageContext( { ...context, selection: 'Tw', textIn: 'b2' }, seen( context.document ) )

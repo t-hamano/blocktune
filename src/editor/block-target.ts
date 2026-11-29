@@ -17,6 +17,7 @@ import { dispatch, select } from '@wordpress/data';
 import type { EditTarget } from '../ai/edit-target';
 import { findUniqueText } from '../ai/find-text';
 import type { AiEdit, AiEditResult } from '../platform';
+import { describeCoreBlockTypes } from './block-definition';
 import { getClientIdByRef, getRef, serializeWithRefs, stripRefs } from './block-refs';
 import { withoutControlledContent } from './document-root';
 import { locateText } from './locate-text';
@@ -658,16 +659,19 @@ export function createBlockTarget(
 	}
 
 	return {
-		getContext: () => ( {
-			document: getDocument(),
-			selection: serializeWithRefs(
-				withoutControlledContent(
-					editor()
-						.getBlocksByClientId( clientIds )
-						.filter( ( block ) => block !== null )
-				)
-			),
-		} ),
+		getContext: () => {
+			const selected = withoutControlledContent(
+				editor()
+					.getBlocksByClientId( clientIds )
+					.filter( ( block ) => block !== null )
+			);
+			const blockTypes = describeCoreBlockTypes( selected );
+			return {
+				document: getDocument(),
+				selection: serializeWithRefs( selected ),
+				...( blockTypes.length ? { blockTypes } : {} ),
+			};
+		},
 		getDocument,
 		markRead: seen.markRead,
 		apply: ( edit ) => seen.track( () => applyEdit( edit ) ),

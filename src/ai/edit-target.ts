@@ -10,6 +10,11 @@ export const SELECTION_START = '<selection>';
 export const SELECTION_END = '</selection>';
 
 /**
+ * A block type, described the way its `block.json` does.
+ */
+export type BlockDefinition = { name: string; [ key: string ]: unknown };
+
+/**
  * What the AI assistant sends to the model about the document.
  */
 export type EditContext = {
@@ -27,6 +32,11 @@ export type EditContext = {
 	 * inside it.
 	 */
 	textIn?: string;
+	/**
+	 * The core block types of the selected blocks and their inner blocks.
+	 * Omitted when there are none, such as for a text range.
+	 */
+	blockTypes?: BlockDefinition[];
 };
 
 /**
