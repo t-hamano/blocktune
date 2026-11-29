@@ -19,6 +19,7 @@ import {
 /**
  * Internal dependencies
  */
+import { describeBlock, type BlockMetadata } from './block-definition';
 import { explainUnsafeHtml, findUnsafeHtml } from './unsafe-html';
 
 type RawBlock = ReturnType< typeof parseRaw >[ number ];
@@ -158,12 +159,15 @@ function getParsingAttributes(
 /**
  * Checks the attributes in a block's comment against the version the parser
  * reads it with, since the parser drops without a word what that version
- * does not take.
+ * does not take. With the first problem of each block type, the model is
+ * told the block type as it is now, so it can write the block in one more
+ * try.
  *
- * @param raw The block, from the default parser.
+ * @param raw       The block, from the default parser.
+ * @param described The block types the problems describe already.
  * @return The problems.
  */
-function checkAttributes( raw: RawBlock ): string[] {
+function checkAttributes( raw: RawBlock, described: Set< string > ): string[] {
 	const name = raw.blockName as string;
 	const blockType = getBlockType( name );
 	if ( ! blockType ) {
@@ -188,11 +192,13 @@ function checkAttributes( raw: RawBlock ): string[] {
 			);
 		}
 	}
-	if ( problems.length ) {
-		const names = Object.entries( schemas )
-			.filter( ( [ , schema ] ) => ! schema.source )
-			.map( ( [ key ] ) => key );
-		problems.push( `The ${ name } block has these attributes: ${ names.join( ', ' ) }.` );
+	if ( problems.length && ! described.has( name ) ) {
+		described.add( name );
+		problems.push(
+			`The ${ name } block, as in its block.json, with the attributes that supports add: ${ JSON.stringify(
+				describeBlock( blockType as BlockMetadata )
+			) }`
+		);
 	}
 	return problems;
 }
@@ -222,13 +228,15 @@ const RAW_HTML_BLOCKS: Record< string, string > = {
  * @param existingUnsafe The HTML that can run code in the document, which
  *                       the model may keep.
  * @param isTopLevel     Whether the blocks are at the top of the markup.
+ * @param described      The block types the problems describe already.
  * @return The problems.
  */
 function checkRawBlocks(
 	rawBlocks: RawBlock[],
 	existingHtml: Set< string >,
 	existingUnsafe: Set< string >,
-	isTopLevel: boolean
+	isTopLevel: boolean,
+	described = new Set< string >()
 ): string[] {
 	return rawBlocks.flatMap( ( raw ) => {
 		if ( ! raw.blockName ) {
@@ -248,7 +256,7 @@ function checkRawBlocks(
 		if ( ! getBlockType( name ) ) {
 			return [ `The ${ name } block is not registered on this site. Use a registered block.` ];
 		}
-		const problems = checkAttributes( raw );
+		const problems = checkAttributes( raw, described );
 		if ( Object.hasOwn( RAW_HTML_BLOCKS, name ) ) {
 			const html = raw.innerHTML.trim();
 			if ( name === 'core/missing' || ( html && ! existingHtml.has( html ) ) ) {
@@ -268,7 +276,7 @@ function checkRawBlocks(
 		}
 		return [
 			...problems,
-			...checkRawBlocks( raw.innerBlocks, existingHtml, existingUnsafe, false ),
+			...checkRawBlocks( raw.innerBlocks, existingHtml, existingUnsafe, false, described ),
 		];
 	} );
 }

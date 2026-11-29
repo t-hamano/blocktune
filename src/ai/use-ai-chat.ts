@@ -119,11 +119,12 @@ export function useAiChat( { ai, createTarget }: UseAiChatArgs ): AiChat {
 			}
 			const target = createTarget();
 			const context = target?.getContext() ?? null;
+			const earlier = toAiMessages( messagesRef.current );
 			const messageContext = context
-				? buildMessageContext( context, getLastSeenDocument( messagesRef.current ) )
+				? buildMessageContext( context, getLastSeenDocument( messagesRef.current ), earlier )
 				: undefined;
 			const messages = [
-				...toAiMessages( messagesRef.current ),
+				...earlier,
 				{
 					role: 'user' as const,
 					text: toUserText( message, messageContext ),

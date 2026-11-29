@@ -1,6 +1,7 @@
 /**
  * Internal dependencies
  */
+import type { AiMessage } from '../platform';
 import type { SeenDocument } from './conversation';
 import { formatOutline, isLongDocument } from './document-outline';
 import { BLOCK_TOKEN, REF_COMMENT } from './markup-tokens';
@@ -230,6 +231,51 @@ function formatSelection( context: EditContext ): string {
 }
 
 /**
+ * Finds the `<block-types>` blocks in the text.
+ */
+const BLOCK_TYPES = /<block-types>\n([\s\S]*?)\n<\/block-types>/g;
+
+/**
+ * Lists the block types the model was told about in the user's messages.
+ *
+ * @param messages The messages.
+ * @return The names of the block types.
+ */
+function findDescribedBlockTypes( messages: AiMessage[] ): Set< string > {
+	const names = new Set< string >();
+	for ( const message of messages ) {
+		if ( message.role !== 'user' ) {
+			continue;
+		}
+		for ( const [ , json ] of message.text.matchAll( BLOCK_TYPES ) ) {
+			try {
+				( JSON.parse( json ) as { name: string }[] ).forEach( ( { name } ) => names.add( name ) );
+			} catch {
+				// Not one the AI assistant wrote.
+			}
+		}
+	}
+	return names;
+}
+
+/**
+ * Describes the block types of the selected blocks that the model was not
+ * told about earlier in the conversation, so it writes them with the
+ * attributes and supports they have on this site.
+ *
+ * @param context  The selection and the document.
+ * @param messages The earlier messages of the conversation.
+ * @return The `<block-types>` block, or an empty string.
+ */
+function formatBlockTypes( context: EditContext, messages: AiMessage[] ): string {
+	const described = findDescribedBlockTypes( messages );
+	const blockTypes = ( context.blockTypes ?? [] ).filter( ( { name } ) => ! described.has( name ) );
+	return blockTypes.length
+		? `<block-types>\n${ JSON.stringify( blockTypes ) }\n</block-types>`
+		: '';
+}
+
+/**
  * Builds what goes before the user's message to tell the model about the
  * document. The first message has the whole document. A later one has only
  * the blocks that differ from what the model knows, by the user's changes
@@ -238,14 +284,21 @@ function formatSelection( context: EditContext ): string {
  * sent again when that is shorter, or when the changes cannot be told by
  * reference ID. A long document is sent as an outline instead of the whole
  * of it, and the model reads the blocks it needs with its read tools. The
- * selection comes last.
+ * block types of the selected blocks that the model was not told about
+ * come next, and the selection comes last.
  *
- * @param context The selection and the document now.
- * @param seen    What the model knows about the document, or `null` when
- *                it has not seen it.
+ * @param context  The selection and the document now.
+ * @param seen     What the model knows about the document, or `null` when
+ *                 it has not seen it.
+ * @param messages The earlier messages of the conversation, as sent to the
+ *                 model.
  * @return The context for the message.
  */
-export function buildMessageContext( context: EditContext, seen: SeenDocument | null ): string {
+export function buildMessageContext(
+	context: EditContext,
+	seen: SeenDocument | null,
+	messages: AiMessage[] = []
+): string {
 	const parts: string[] = [];
 	const { document } = context;
 	const changes = seen === null ? null : formatChanges( document, seen );
@@ -281,6 +334,10 @@ export function buildMessageContext( context: EditContext, seen: SeenDocument | 
 				: 'The document changed after your last answer, or has blocks you added. This is the whole document now.',
 			whole
 		);
+	}
+	const blockTypes = formatBlockTypes( context, messages );
+	if ( blockTypes ) {
+		parts.push( blockTypes );
 	}
 	parts.push( formatSelection( context ) );
 	return parts.join( '\n\n' );

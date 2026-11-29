@@ -300,12 +300,14 @@ async function sendMessage(
 ): Promise< { conversation: Conversation; turn: TurnResult } > {
 	const target = createSelectionTarget();
 	const context = target.getContext();
+	const earlier = toAiMessages( conversation.messages );
 	const messageContext = buildMessageContext(
 		context,
-		getLastSeenDocument( conversation.messages )
+		getLastSeenDocument( conversation.messages ),
+		earlier
 	);
 	const messages = [
-		...toAiMessages( conversation.messages ),
+		...earlier,
 		{ role: 'user' as const, text: toUserText( request, messageContext ) },
 	];
 	const turn: TurnResult = {

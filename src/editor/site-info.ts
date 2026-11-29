@@ -5,36 +5,10 @@ import { store as blockEditorStore } from '@wordpress/block-editor';
 import { getBlockTypes, store as blocksStore, type BlockType } from '@wordpress/blocks';
 import { select } from '@wordpress/data';
 
-type BlockMetadata = BlockType & {
-	parent?: string[];
-	ancestor?: string[];
-	allowedBlocks?: string[];
-};
-
 /**
- * Describes a block from a plugin the way its `block.json` does. Local
- * attributes, such as the `blob` of an upload, are never saved, so they
- * are left out.
- *
- * @param blockType The block type.
- * @return The description.
+ * Internal dependencies
  */
-function describeBlock( blockType: BlockMetadata ) {
-	const attributes = Object.fromEntries(
-		Object.entries( blockType.attributes ?? {} ).filter(
-			( [ , schema ] ) => ( schema as { role?: string } ).role !== 'local'
-		)
-	);
-	return {
-		name: blockType.name,
-		title: blockType.title,
-		parent: blockType.parent,
-		ancestor: blockType.ancestor,
-		allowedBlocks: blockType.allowedBlocks,
-		attributes,
-		supports: blockType.supports,
-	};
-}
+import { describeBlock, type BlockMetadata } from './block-definition';
 
 type Settings = Record< string, any >;
 

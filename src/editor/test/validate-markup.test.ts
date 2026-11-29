@@ -205,12 +205,36 @@ describe( 'validateMarkup', () => {
 			`${ text( 'One', '{"size":"large"} ' ) }\n\n${ text( 'Two', '{"align":"middle"} ' ) }`
 		);
 
+		// The block type is described once, with its first problem.
 		expect( problems ).toEqual( [
 			expect.stringContaining( '"size" is not an attribute' ),
-			expect.stringContaining( 'has these attributes: align' ),
+			expect.stringContaining( 'The test/text block, as in its block.json' ),
 			expect.stringContaining( 'Use one of: "left", "right"' ),
-			expect.stringContaining( 'has these attributes: align' ),
 		] );
+	} );
+
+	it( 'describes the block type as it is now, with its supports', () => {
+		registerBlockType( 'test/styled', {
+			apiVersion: 3,
+			title: 'Styled',
+			category: 'text',
+			attributes: { content: { type: 'string', source: 'html', selector: 'p' } },
+			supports: { typography: { textAlign: true } },
+			edit: () => null,
+			save: ( { attributes } ) => createElement( 'p', {}, attributes.content as string ),
+		} );
+		const { problems } = validateMarkup(
+			'<!-- wp:test/styled {"textAlign":"center"} -->\n<p>One</p>\n<!-- /wp:test/styled -->'
+		);
+		const prefix =
+			'The test/styled block, as in its block.json, with the attributes that supports add: ';
+		const description = problems.find( ( problem ) => problem.startsWith( prefix ) );
+
+		expect( JSON.parse( ( description ?? '' ).slice( prefix.length ) ) ).toMatchObject( {
+			name: 'test/styled',
+			attributes: { content: { type: 'string', source: 'html', selector: 'p' } },
+			supports: { typography: { textAlign: true } },
+		} );
 	} );
 
 	it( 'rejects values of the wrong type', () => {
