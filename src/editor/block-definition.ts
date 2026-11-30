@@ -8,12 +8,6 @@ import { getBlockType, type Block, type BlockType } from '@wordpress/blocks';
  */
 import type { BlockDefinition } from '../ai/edit-target';
 
-export type BlockMetadata = BlockType & {
-	parent?: string[];
-	ancestor?: string[];
-	allowedBlocks?: string[];
-};
-
 /**
  * Describes a block type the way its `block.json` does, with the
  * attributes that supports add. Local attributes, such as the `blob` of an
@@ -22,10 +16,10 @@ export type BlockMetadata = BlockType & {
  * @param blockType The block type.
  * @return The description.
  */
-export function describeBlock( blockType: BlockMetadata ): BlockDefinition {
+export function describeBlock( blockType: BlockType ): BlockDefinition {
 	const attributes = Object.fromEntries(
 		Object.entries( blockType.attributes ?? {} ).filter(
-			( [ , schema ] ) => ( schema as { role?: string } ).role !== 'local'
+			( [ , schema ] ) => schema.role !== 'local'
 		)
 	);
 	return {
@@ -59,6 +53,6 @@ export function describeCoreBlockTypes( blocks: Block[] ): BlockDefinition[] {
 		.filter( ( name ) => name.startsWith( 'core/' ) )
 		.flatMap( ( name ) => {
 			const blockType = getBlockType( name );
-			return blockType ? [ describeBlock( blockType as BlockMetadata ) ] : [];
+			return blockType ? [ describeBlock( blockType ) ] : [];
 		} );
 }

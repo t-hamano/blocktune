@@ -2,7 +2,7 @@
  * WordPress dependencies
  */
 import { store as blockEditorStore } from '@wordpress/block-editor';
-import { dispatch, select } from '@wordpress/data';
+import { dispatch, select, type CurriedSelectorsOf } from '@wordpress/data';
 import { create, insert, RichTextData, slice, toHTMLString } from '@wordpress/rich-text';
 
 /**
@@ -42,7 +42,7 @@ type TextSelection = {
  * @return The range, or `null` when there is none.
  */
 export function getTextSelection(
-	editor: ReturnType< typeof select< typeof blockEditorStore > > = select( blockEditorStore )
+	editor: CurriedSelectorsOf< typeof blockEditorStore > = select( blockEditorStore )
 ): TextSelection | null {
 	const { getBlockAttributes, getSelectionEnd, getSelectionStart } = editor;
 	const start = getSelectionStart();

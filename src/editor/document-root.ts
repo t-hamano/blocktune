@@ -3,9 +3,9 @@
  */
 import { store as blockEditorStore } from '@wordpress/block-editor';
 import type { Block } from '@wordpress/blocks';
-import { select } from '@wordpress/data';
+import { select, type CurriedSelectorsOf } from '@wordpress/data';
 
-type Editor = ReturnType< typeof select< typeof blockEditorStore > >;
+type Editor = CurriedSelectorsOf< typeof blockEditorStore >;
 
 /**
  * Whether a block is part of the document the AI edits. Blocks inside a
