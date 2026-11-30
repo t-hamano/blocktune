@@ -14,7 +14,7 @@ import { connectionLost, requestAnswer, type AnswerEvent } from '../stream/trans
 /**
  * The model that answers when no other model is chosen.
  */
-export const GEMINI_MODEL = 'gemini-3.1-pro-preview';
+export const GEMINI_MODEL = 'gemini-4-hydrogen';
 
 /**
  * How much the model thinks on an answer. Editing blocks does not need the

@@ -89,6 +89,21 @@ describe( 'chooseModel', () => {
 		);
 	} );
 
+	it( 'leaves out preview models and models that will shut down', () => {
+		expect( anthropic.canChat( 'claude-sonnet-4-5' ) ).toBe( false );
+		expect( anthropic.canChat( 'claude-sonnet-4-6' ) ).toBe( true );
+		expect( openai.canChat( 'gpt-5' ) ).toBe( false );
+		expect( openai.canChat( 'gpt-5.1' ) ).toBe( false );
+		expect( openai.canChat( 'gpt-6-sol' ) ).toBe( true );
+		expect( openai.canChat( 'gpt-7-preview' ) ).toBe( false );
+		expect( google.canChat( 'gemini-2.5-pro' ) ).toBe( false );
+		expect( google.canChat( 'gemini-3.1-flash-lite' ) ).toBe( false );
+		expect( google.canChat( 'gemini-3.1-pro-preview' ) ).toBe( false );
+		expect( google.canChat( 'gemini-3.6-flash' ) ).toBe( true );
+		expect( google.canChat( 'gemini-4-neon' ) ).toBe( true );
+		expect( google.canChat( 'gemini-3.5-transcribe' ) ).toBe( false );
+	} );
+
 	it( 'prefers a balanced model to the most expensive one when the recommended ones were retired', () => {
 		expect( chooseModel( anthropic, list( 'claude-opus-6', 'claude-sonnet-6' ) ) ).toBe(
 			'claude-sonnet-6'

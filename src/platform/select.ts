@@ -43,7 +43,9 @@ type Provider = {
 	/**
 	 * Whether a model from the provider's list can chat, for when none of
 	 * the recommended models is in it. Older models are left out, because
-	 * they cannot write as many tokens as the adapters ask for.
+	 * they cannot write as many tokens as the adapters ask for, or their
+	 * provider has announced that they will shut down. Preview models are
+	 * left out too, because they can be shut down at short notice.
 	 */
 	canChat: ( model: string ) => boolean;
 	create: ( model: string ) => AiPlatform;
@@ -58,7 +60,7 @@ export const PROVIDERS: Provider[] = [
 		name: 'Anthropic',
 		usageUrl: 'https://platform.claude.com/usage',
 		recommended: [ ANTHROPIC_MODEL, 'claude-sonnet-5' ],
-		canChat: ( model ) => /^claude-(?:opus|sonnet)-(?:[4-9]|\d{2,})/.test( model ),
+		canChat: ( model ) => /^claude-(?:opus|sonnet)-(?:4-[6-9]|[5-9]|\d{2,})/.test( model ),
 		affordable: ( model ) => model.startsWith( 'claude-sonnet-' ),
 		create: createAnthropicPlatform,
 	},
@@ -66,13 +68,13 @@ export const PROVIDERS: Provider[] = [
 		id: 'openai',
 		name: 'OpenAI',
 		usageUrl: 'https://platform.openai.com/usage',
-		recommended: [ OPENAI_MODEL, 'gpt-6-sol', 'gpt-5' ],
+		recommended: [ OPENAI_MODEL, 'gpt-6.1-sol' ],
 		// OpenAI also lists models for images, audio, and search, and the
 		// models ChatGPT uses, which cannot write as many tokens as the
 		// adapters ask for.
 		canChat: ( model ) =>
-			/^gpt-(?:[5-9]|\d{2,})/.test( model ) &&
-			! /image|audio|realtime|tts|transcribe|search|chat/.test( model ),
+			/^gpt-(?:[6-9]|\d{2,})/.test( model ) &&
+			! /image|audio|realtime|tts|transcribe|search|chat|preview/.test( model ),
 		affordable: ( model ) => /-sol\b/.test( model ),
 		create: createOpenAiPlatform,
 	},
@@ -80,10 +82,10 @@ export const PROVIDERS: Provider[] = [
 		id: 'google',
 		name: 'Google',
 		usageUrl: 'https://aistudio.google.com/usage',
-		recommended: [ GEMINI_MODEL, 'gemini-2.5-pro' ],
+		recommended: [ GEMINI_MODEL, 'gemini-3.8-flash' ],
 		canChat: ( model ) =>
-			/^gemini-(?:2\.5|[3-9]|\d{2,})/.test( model ) &&
-			! /image|audio|tts|embedding|live/.test( model ),
+			/^gemini-(?:3\.[5-9]|[4-9]|\d{2,})/.test( model ) &&
+			! /image|audio|tts|embedding|live|transcribe|preview/.test( model ),
 		create: createGeminiPlatform,
 	},
 ];

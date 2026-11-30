@@ -14,7 +14,7 @@ import { connectionLost, requestAnswer, type AnswerEvent } from '../stream/trans
 /**
  * The model that answers when no other model is chosen.
  */
-export const OPENAI_MODEL = 'gpt-6.1-sol';
+export const OPENAI_MODEL = 'gpt-6.2-sol';
 
 /**
  * How hard the model reasons on an answer. Editing blocks does not need the
