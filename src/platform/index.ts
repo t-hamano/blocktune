@@ -208,6 +208,23 @@ export type AiChatRequest = {
  * Connects the AI assistant to a model. The host keeps the API key and
  * sends the requests, so the editor never sees the key.
  */
+/**
+ * A model the user can choose, as a provider lists it.
+ */
+export type AiModel = {
+	/**
+	 * The model ID, as the provider names it.
+	 */
+	id: string;
+	/**
+	 * Whether the model answers when the user chose none. It balances quality
+	 * and price, so that the assistant does not use the provider's most
+	 * expensive model unless the user chooses it. One model of each provider
+	 * is the default.
+	 */
+	isDefault?: boolean;
+};
+
 export type AiPlatform = {
 	/**
 	 * Sends the conversation to the model and streams its answer through

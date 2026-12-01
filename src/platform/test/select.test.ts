@@ -13,6 +13,7 @@ import { createOpenAiPlatform } from '../providers/openai';
 import {
 	PROVIDERS,
 	createAutoPlatform,
+	getDefaultModel,
 	isUnavailableChoice,
 	listProviderOptions,
 	selectPlatform,
@@ -52,14 +53,21 @@ beforeEach( () => {
 describe( 'PROVIDERS', () => {
 	it( 'lists each model once', () => {
 		for ( const provider of PROVIDERS ) {
-			expect( new Set( provider.models ).size ).toBe( provider.models.length );
+			const ids = provider.models.map( ( model ) => model.id );
+			expect( new Set( ids ).size ).toBe( ids.length );
+		}
+	} );
+
+	it( 'has one default model for each provider', () => {
+		for ( const provider of PROVIDERS ) {
+			expect( provider.models.filter( ( model ) => model.isDefault ) ).toHaveLength( 1 );
 		}
 	} );
 
 	it( 'leaves out preview models', () => {
 		for ( const provider of PROVIDERS ) {
 			for ( const model of provider.models ) {
-				expect( model ).not.toMatch( /preview/ );
+				expect( model.id ).not.toMatch( /preview/ );
 			}
 		}
 	} );
@@ -70,7 +78,7 @@ describe( 'selectPlatform', () => {
 		connect( 'openai', 'google' );
 
 		expect( await selectPlatform() ).toEqual( { name: 'openai' } );
-		expect( createOpenAiPlatform ).toHaveBeenCalledWith( openai.models[ 0 ] );
+		expect( createOpenAiPlatform ).toHaveBeenCalledWith( getDefaultModel( openai.models ) );
 		expect( createAnthropicPlatform ).not.toHaveBeenCalled();
 		expect( createGeminiPlatform ).not.toHaveBeenCalled();
 	} );
@@ -78,10 +86,12 @@ describe( 'selectPlatform', () => {
 	it( 'uses the provider and model the user chose', async () => {
 		connect( 'anthropic', 'openai' );
 
-		expect( await selectPlatform( { provider: 'openai', model: openai.models[ 1 ] } ) ).toEqual( {
-			name: 'openai',
-		} );
-		expect( createOpenAiPlatform ).toHaveBeenCalledWith( openai.models[ 1 ] );
+		expect( await selectPlatform( { provider: 'openai', model: openai.models[ 1 ].id } ) ).toEqual(
+			{
+				name: 'openai',
+			}
+		);
+		expect( createOpenAiPlatform ).toHaveBeenCalledWith( openai.models[ 1 ].id );
 		expect( createAnthropicPlatform ).not.toHaveBeenCalled();
 	} );
 
@@ -103,7 +113,7 @@ describe( 'selectPlatform', () => {
 				name: 'google',
 			}
 		);
-		expect( createGeminiPlatform ).toHaveBeenCalledWith( google.models[ 0 ] );
+		expect( createGeminiPlatform ).toHaveBeenCalledWith( getDefaultModel( google.models ) );
 	} );
 
 	it( 'falls back to the AI Client with the same order without a key', async () => {
@@ -112,7 +122,7 @@ describe( 'selectPlatform', () => {
 		expect( await selectPlatform() ).toEqual( { name: 'fallback' } );
 		expect( vi.mocked( createFallbackPlatform ).mock.calls[ 0 ][ 0 ] ).toEqual(
 			PROVIDERS.flatMap( ( provider ) =>
-				provider.models.map( ( model ) => [ provider.id, model ] )
+				provider.models.map( ( model ) => [ provider.id, model.id ] )
 			)
 		);
 	} );
@@ -123,7 +133,7 @@ describe( 'isUnavailableChoice', () => {
 		connect( 'openai' );
 
 		expect( isUnavailableChoice( null ) ).toBe( false );
-		expect( isUnavailableChoice( { provider: 'openai', model: openai.models[ 0 ] } ) ).toBe(
+		expect( isUnavailableChoice( { provider: 'openai', model: openai.models[ 0 ].id } ) ).toBe(
 			false
 		);
 		expect( isUnavailableChoice( { provider: 'openai', model: 'gpt-5' } ) ).toBe( true );
@@ -141,7 +151,7 @@ describe( 'listProviderOptions', () => {
 			{ id: 'openai', name: 'OpenAI', usageUrl: openai.usageUrl, models: openai.models },
 			{ id: 'google', name: 'Google', usageUrl: google.usageUrl, models: google.models },
 		] );
-		expect( anthropic.models[ 0 ] ).toBe( 'claude-sonnet-5-5' );
+		expect( getDefaultModel( anthropic.models ) ).toBe( 'claude-sonnet-5-5' );
 	} );
 } );
 
@@ -167,17 +177,17 @@ describe( 'createAutoPlatform', () => {
 		vi.mocked( createOpenAiPlatform ).mockReturnValue( { chat } );
 		connect( 'openai' );
 
-		let choice = { provider: 'openai', model: openai.models[ 0 ] };
+		let choice = { provider: 'openai', model: openai.models[ 0 ].id };
 		const ai = createAutoPlatform( () => choice );
 		const request = {} as Parameters< typeof chat >[ 0 ];
 		await ai.chat( request );
 		await ai.chat( request );
-		choice = { provider: 'openai', model: openai.models[ 1 ] };
+		choice = { provider: 'openai', model: openai.models[ 1 ].id };
 		await ai.chat( request );
 
 		expect( vi.mocked( createOpenAiPlatform ).mock.calls ).toEqual( [
-			[ openai.models[ 0 ] ],
-			[ openai.models[ 1 ] ],
+			[ openai.models[ 0 ].id ],
+			[ openai.models[ 1 ].id ],
 		] );
 	} );
 
@@ -190,7 +200,7 @@ describe( 'createAutoPlatform', () => {
 		const request = {} as Parameters< typeof chat >[ 0 ];
 		await expect( ai.chat( request ) ).rejects.toThrow( 'gemini-2.5-pro' );
 
-		google.models.push( 'gemini-2.5-pro' );
+		google.models.push( { id: 'gemini-2.5-pro' } );
 		try {
 			await ai.chat( request );
 		} finally {

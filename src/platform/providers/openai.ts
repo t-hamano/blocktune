@@ -6,15 +6,27 @@ import { __ } from '@wordpress/i18n';
 /**
  * Internal dependencies
  */
-import type { AiChatRequest, AiMessage, AiPlatform, AiUsage } from '..';
+import type { AiChatRequest, AiModel, AiMessage, AiPlatform, AiUsage } from '..';
 import { READ_TOOLS, getToolActivity } from '../tools/read-tools';
 import { EDIT_TOOL, describeApplied, readErrorMessage, runToolLoop } from '../tools/edit-tools';
 import { connectionLost, requestAnswer, type AnswerEvent } from '../stream/transport';
 
 /**
+ * The models the user can choose from: the latest model of each of the
+ * provider's tiers. The list is updated with the plugin, and only lists
+ * models that are released, not previews, and not scheduled to shut down.
+ */
+export const OPENAI_MODELS: AiModel[] = [
+	{ id: 'gpt-6.2-sol', isDefault: true },
+	{ id: 'gpt-6.2-astra' },
+	{ id: 'gpt-6.1-terra' },
+	{ id: 'gpt-6-luna' },
+];
+
+/**
  * The model that answers when no other model is chosen.
  */
-export const OPENAI_MODEL = 'gpt-6.2-sol';
+export const OPENAI_MODEL = OPENAI_MODELS.find( ( model ) => model.isDefault )!.id;
 
 /**
  * How hard the model reasons on an answer. Editing blocks does not need the

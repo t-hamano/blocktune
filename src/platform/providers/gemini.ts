@@ -6,15 +6,28 @@ import { __ } from '@wordpress/i18n';
 /**
  * Internal dependencies
  */
-import type { AiChatRequest, AiMessage, AiPlatform, AiUsage } from '..';
+import type { AiChatRequest, AiModel, AiMessage, AiPlatform, AiUsage } from '..';
 import { READ_TOOLS, getToolActivity } from '../tools/read-tools';
 import { EDIT_TOOL, describeApplied, runToolLoop } from '../tools/edit-tools';
 import { connectionLost, requestAnswer, type AnswerEvent } from '../stream/transport';
 
 /**
+ * The models the user can choose from: the latest model of each of the
+ * provider's tiers. The list is updated with the plugin, and only lists
+ * models that are released, not previews, and not scheduled to shut down.
+ */
+export const GEMINI_MODELS: AiModel[] = [
+	{ id: 'gemini-4-hydrogen', isDefault: true },
+	{ id: 'gemini-4-neon' },
+	{ id: 'gemini-4-carbon' },
+	{ id: 'gemini-4-argon' },
+	{ id: 'gemini-3.5-flash-lite' },
+];
+
+/**
  * The model that answers when no other model is chosen.
  */
-export const GEMINI_MODEL = 'gemini-4-hydrogen';
+export const GEMINI_MODEL = GEMINI_MODELS.find( ( model ) => model.isDefault )!.id;
 
 /**
  * How much the model thinks on an answer. Editing blocks does not need the

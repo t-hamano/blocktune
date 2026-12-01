@@ -6,15 +6,27 @@ import { __ } from '@wordpress/i18n';
 /**
  * Internal dependencies
  */
-import type { AiChatRequest, AiMessage, AiPlatform, AiUsage } from '..';
+import type { AiChatRequest, AiModel, AiMessage, AiPlatform, AiUsage } from '..';
 import { READ_TOOLS, getToolActivity } from '../tools/read-tools';
 import { EDIT_TOOL, describeApplied, readErrorMessage, runToolLoop } from '../tools/edit-tools';
 import { connectionLost, requestAnswer, type AnswerEvent } from '../stream/transport';
 
 /**
+ * The models the user can choose from: the latest model of each of the
+ * provider's tiers. The list is updated with the plugin, and only lists
+ * models that are released, not previews, and not scheduled to shut down.
+ */
+export const ANTHROPIC_MODELS: AiModel[] = [
+	{ id: 'claude-sonnet-5-5', isDefault: true },
+	{ id: 'claude-opus-5-5' },
+	{ id: 'claude-haiku-5-5' },
+	{ id: 'claude-fable-5-2' },
+];
+
+/**
  * The model that answers when no other model is chosen.
  */
-export const ANTHROPIC_MODEL = 'claude-sonnet-5-5';
+export const ANTHROPIC_MODEL = ANTHROPIC_MODELS.find( ( model ) => model.isDefault )!.id;
 
 /**
  * How hard the model works on an answer. Editing blocks does not need the

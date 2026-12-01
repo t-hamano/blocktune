@@ -6,11 +6,11 @@ import { __, sprintf } from '@wordpress/i18n';
 /**
  * Internal dependencies
  */
-import type { AiPlatform } from '.';
-import { ANTHROPIC_MODEL, createAnthropicPlatform } from './providers/anthropic';
+import type { AiModel, AiPlatform } from '.';
+import { ANTHROPIC_MODELS, createAnthropicPlatform } from './providers/anthropic';
 import { createFallbackPlatform } from './providers/fallback';
-import { GEMINI_MODEL, createGeminiPlatform } from './providers/gemini';
-import { OPENAI_MODEL, createOpenAiPlatform } from './providers/openai';
+import { GEMINI_MODELS, createGeminiPlatform } from './providers/gemini';
+import { OPENAI_MODELS, createOpenAiPlatform } from './providers/openai';
 
 /**
  * A provider the plugin streams answers from.
@@ -29,15 +29,10 @@ type Provider = {
 	 */
 	usageUrl: string;
 	/**
-	 * The models the user can choose from: the latest model of each of the
-	 * provider's tiers. The first one is used when the user chose none. It
-	 * balances quality and price, so that the assistant does not use the
-	 * provider's most expensive model unless the user chooses it.
-	 *
-	 * The list is updated with the plugin, and only lists models that are
-	 * released, not previews, and not scheduled to shut down.
+	 * The models the user can choose from. The default one is used when the
+	 * user chose none.
 	 */
-	models: string[];
+	models: AiModel[];
 	create: ( model: string ) => AiPlatform;
 };
 
@@ -49,27 +44,21 @@ export const PROVIDERS: Provider[] = [
 		id: 'anthropic',
 		name: 'Anthropic',
 		usageUrl: 'https://platform.claude.com/usage',
-		models: [ ANTHROPIC_MODEL, 'claude-opus-5-5', 'claude-haiku-5-5', 'claude-fable-5-2' ],
+		models: ANTHROPIC_MODELS,
 		create: createAnthropicPlatform,
 	},
 	{
 		id: 'openai',
 		name: 'OpenAI',
 		usageUrl: 'https://platform.openai.com/usage',
-		models: [ OPENAI_MODEL, 'gpt-6.2-astra', 'gpt-6.1-terra', 'gpt-6-luna' ],
+		models: OPENAI_MODELS,
 		create: createOpenAiPlatform,
 	},
 	{
 		id: 'google',
 		name: 'Google',
 		usageUrl: 'https://aistudio.google.com/usage',
-		models: [
-			GEMINI_MODEL,
-			'gemini-4-neon',
-			'gemini-4-carbon',
-			'gemini-4-argon',
-			'gemini-3.5-flash-lite',
-		],
+		models: GEMINI_MODELS,
 		create: createGeminiPlatform,
 	},
 ];
@@ -87,7 +76,7 @@ export type ProviderOption = {
 	id: string;
 	name: string;
 	usageUrl: string;
-	models: string[];
+	models: AiModel[];
 };
 
 /**
@@ -98,6 +87,27 @@ export type ProviderOption = {
  */
 function isConnected( provider: string ): boolean {
 	return window.blocktune.providers.includes( provider );
+}
+
+/**
+ * Finds the model that answers when the user chose none.
+ *
+ * @param models The provider's models.
+ * @return The model ID.
+ */
+export function getDefaultModel( models: AiModel[] ): string {
+	return models.find( ( model ) => model.isDefault )!.id;
+}
+
+/**
+ * Whether a model is one of the provider's models.
+ *
+ * @param models The provider's models.
+ * @param id     The model ID.
+ * @return Whether it is listed.
+ */
+export function hasModel( models: AiModel[], id: string ): boolean {
+	return models.some( ( model ) => model.id === id );
 }
 
 /**
@@ -121,7 +131,7 @@ export function listProviderOptions(): ProviderOption[] {
  */
 export function isUnavailableChoice( choice?: ModelChoice | null ): boolean {
 	const chosen = choice && PROVIDERS.find( ( provider ) => provider.id === choice.provider );
-	return !! chosen && isConnected( chosen.id ) && ! chosen.models.includes( choice!.model );
+	return !! chosen && isConnected( chosen.id ) && ! hasModel( chosen.models, choice!.model );
 }
 
 /**
@@ -131,7 +141,7 @@ export function isUnavailableChoice( choice?: ModelChoice | null ): boolean {
  * asked to choose another one.
  *
  * Otherwise, the answer comes from the first provider in `PROVIDERS` that has
- * an API key, with its first model. Without any of them, the answer comes
+ * an API key, with its default model. Without any of them, the answer comes
  * through the AI Client, which is given the same models to choose from.
  *
  * @param  choice The provider and model the user chose, if any.
@@ -157,11 +167,11 @@ export async function selectPlatform( choice?: ModelChoice | null ): Promise< Ai
 	}
 	const provider = PROVIDERS.find( ( { id } ) => isConnected( id ) );
 	if ( provider ) {
-		return provider.create( provider.models[ 0 ] );
+		return provider.create( getDefaultModel( provider.models ) );
 	}
 	return createFallbackPlatform(
 		PROVIDERS.flatMap( ( { id, models } ) =>
-			models.map( ( model ): [ string, string ] => [ id, model ] )
+			models.map( ( model ): [ string, string ] => [ id, model.id ] )
 		)
 	);
 }

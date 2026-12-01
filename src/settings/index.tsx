@@ -11,7 +11,13 @@ import { IconButton, Link, Notice, SelectControl, Stack, Text } from '@wordpress
 /**
  * Internal dependencies
  */
-import { isUnavailableChoice, listProviderOptions, type ModelChoice } from '../platform/select';
+import {
+	getDefaultModel,
+	hasModel,
+	isUnavailableChoice,
+	listProviderOptions,
+	type ModelChoice,
+} from '../platform/select';
 import './style.scss';
 
 type Item = { label: string; value: string | null };
@@ -52,9 +58,9 @@ export function ModelSettings( { onClose }: Props ) {
 	// A model the user chose stays listed after an update of the plugin took
 	// it out, so the choice is shown as it was saved, with a notice.
 	const modelIds =
-		provider && choice && ! provider.models.includes( choice.model )
-			? [ choice.model, ...provider.models ]
-			: ( provider?.models ?? [] );
+		provider && choice && ! hasModel( provider.models, choice.model )
+			? [ choice.model, ...provider.models.map( ( model ) => model.id ) ]
+			: ( provider?.models.map( ( model ) => model.id ) ?? [] );
 	const modelItems: Item[] = modelIds.map( ( id ) => ( { label: id, value: id } ) );
 
 	/* translators: Used between list items, there is a space after the comma. */
@@ -99,7 +105,7 @@ export function ModelSettings( { onClose }: Props ) {
 							next
 								? {
 										provider: next.id,
-										model: next.models[ 0 ] ?? '',
+										model: getDefaultModel( next.models ),
 									}
 								: null
 						);
