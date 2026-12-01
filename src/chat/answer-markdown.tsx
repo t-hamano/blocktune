@@ -33,12 +33,23 @@ const components: Components = {
  * the answer is not rendered, and links with unsafe URLs, such as
  * `javascript:`, lose their URL.
  *
- * @param props          Component props.
- * @param props.children The Markdown text of the answer.
+ * @param props           Component props.
+ * @param props.children  The Markdown text of the answer.
+ * @param props.isPending Whether the text tells about edits that are not
+ *                        applied yet, so it is shown faded.
  */
-export function AnswerMarkdown( { children }: { children: string } ) {
+export function AnswerMarkdown( {
+	children,
+	isPending = false,
+}: {
+	children: string;
+	isPending?: boolean;
+} ) {
 	return (
-		<Text className="blocktune-chat__markdown" render={ <div /> }>
+		<Text
+			className={ isPending ? 'blocktune-chat__markdown is-pending' : 'blocktune-chat__markdown' }
+			render={ <div /> }
+		>
 			<Markdown remarkPlugins={ remarkPlugins } components={ components }>
 				{ children }
 			</Markdown>

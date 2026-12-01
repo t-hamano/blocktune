@@ -54,6 +54,15 @@
 // Basic styles for the elements that the AI's Markdown answers turn into,
 // such as paragraphs, lists, code, and tables.
 .blocktune-chat__markdown {
+	transition: opacity 0.2s;
+
+	@media (prefers-reduced-motion: reduce) {
+		transition: none;
+	}
+
+	&.is-pending {
+		opacity: 0.5;
+	}
 
 	> :first-child {
 		margin-top: 0;
