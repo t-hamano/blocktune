@@ -61,7 +61,9 @@
 	}
 
 	p {
+		max-height: 10em;
 		margin: var(--wpds-dimension-gap-xs) 0 0;
+		overflow-y: auto;
 	}
 }
 
