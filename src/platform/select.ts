@@ -159,9 +159,13 @@ export async function selectPlatform( choice?: ModelChoice | null ): Promise< Ai
 	if ( provider ) {
 		return provider.create( provider.models.find( ( model ) => model.isDefault )!.id );
 	}
+	// The default model of each provider comes first, so that the AI Client
+	// does not prefer a more expensive model the user did not choose.
 	return createFallbackPlatform(
 		PROVIDERS.flatMap( ( { id, models } ) =>
-			models.map( ( model ): [ string, string ] => [ id, model.id ] )
+			[ ...models ]
+				.sort( ( a, b ) => Number( !! b.isDefault ) - Number( !! a.isDefault ) )
+				.map( ( model ): [ string, string ] => [ id, model.id ] )
 		)
 	);
 }

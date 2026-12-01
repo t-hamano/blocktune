@@ -115,14 +115,22 @@ describe( 'selectPlatform', () => {
 		expect( createGeminiPlatform ).toHaveBeenCalledWith( GEMINI_DEFAULT_MODEL );
 	} );
 
-	it( 'falls back to the AI Client with the same order without a key', async () => {
+	it( 'falls back to the AI Client without a key, with the default models first', async () => {
 		connect();
 
 		expect( await selectPlatform() ).toEqual( { name: 'fallback' } );
-		expect( vi.mocked( createFallbackPlatform ).mock.calls[ 0 ][ 0 ] ).toEqual(
-			PROVIDERS.flatMap( ( provider ) =>
-				provider.models.map( ( model ) => [ provider.id, model.id ] )
-			)
+		const preferences = vi.mocked( createFallbackPlatform ).mock.calls[ 0 ][ 0 ]!;
+		expect( preferences ).toHaveLength(
+			PROVIDERS.reduce( ( count, provider ) => count + provider.models.length, 0 )
+		);
+		for ( const provider of PROVIDERS ) {
+			const ids = preferences
+				.filter( ( [ id ] ) => id === provider.id )
+				.map( ( [ , model ] ) => model );
+			expect( ids[ 0 ] ).toBe( provider.models.find( ( model ) => model.isDefault )!.id );
+		}
+		expect( preferences.map( ( [ id ] ) => id ) ).toEqual(
+			PROVIDERS.flatMap( ( provider ) => provider.models.map( () => provider.id ) )
 		);
 	} );
 } );
