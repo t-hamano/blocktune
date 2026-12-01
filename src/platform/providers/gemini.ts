@@ -6,23 +6,43 @@ import { __ } from '@wordpress/i18n';
 /**
  * Internal dependencies
  */
-import type { AiChatRequest, AiMessage, AiPlatform, AiUsage } from '..';
+import type { AiChatRequest, AiModel, AiMessage, AiPlatform, AiUsage } from '..';
 import { READ_TOOLS, getToolActivity } from '../tools/read-tools';
 import { EDIT_TOOL, describeApplied, runToolLoop } from '../tools/edit-tools';
 import { connectionLost, requestAnswer, type AnswerEvent } from '../stream/transport';
 
 /**
- * The model that answers when no other model is chosen.
+ * The models the user can choose from: the latest model of each of the
+ * provider's tiers. The list is updated with the plugin, and only lists
+ * models that are released, not previews, and not scheduled to shut down.
  */
-export const GEMINI_MODEL = 'gemini-3.1-pro-preview';
+export const GEMINI_MODELS: AiModel[] = [
+	{
+		id: 'gemini-4-carbon',
+		effort: 'low', // Default: medium.
+	},
+	{
+		id: 'gemini-4-argon',
+		effort: 'low', // Default: medium.
+	},
+	{
+		id: 'gemini-4-neon',
+		effort: 'low', // Default: high.
+	},
+	{
+		id: 'gemini-4-hydrogen',
+		isDefault: true,
+		effort: 'low', // Default: high.
+	},
+	{
+		id: 'gemini-3.5-flash-lite',
+	},
+];
 
 /**
- * How much the model thinks on an answer. Editing blocks does not need the
- * provider's default of `high`, and a lower level answers faster and costs
- * less. It is only sent to `GEMINI_MODEL`, because the levels other models
- * take differ, and a model rejects one it does not take.
+ * The model that answers when no other model is chosen.
  */
-export const GEMINI_THINKING_LEVEL = 'low';
+export const GEMINI_DEFAULT_MODEL = GEMINI_MODELS.find( ( model ) => model.isDefault )!.id;
 
 /**
  * The edit tool, as a function declaration of Google's Gemini API. It is
@@ -117,7 +137,12 @@ export function toGeminiContents( messages: AiMessage[] ): GeminiContent[] {
  * @param model    The model that answers.
  * @return The request body.
  */
-export function buildGeminiBody( system: string, contents: GeminiContent[], model = GEMINI_MODEL ) {
+export function buildGeminiBody(
+	system: string,
+	contents: GeminiContent[],
+	model = GEMINI_DEFAULT_MODEL
+) {
+	const effort = GEMINI_MODELS.find( ( option ) => option.id === model )?.effort;
 	return {
 		model,
 		systemInstruction: { parts: [ { text: system } ] },
@@ -127,7 +152,7 @@ export function buildGeminiBody( system: string, contents: GeminiContent[], mode
 			// Summaries of the thoughts arrive, so the user sees that the model is thinking.
 			thinkingConfig: {
 				includeThoughts: true,
-				...( model === GEMINI_MODEL && { thinkingLevel: GEMINI_THINKING_LEVEL } ),
+				...( effort && { thinkingLevel: effort } ),
 			},
 		},
 	};
@@ -301,7 +326,7 @@ export async function readGeminiStream(
  * @param model The model that answers.
  * @return The connection.
  */
-export function createGeminiPlatform( model = GEMINI_MODEL ): AiPlatform {
+export function createGeminiPlatform( model = GEMINI_DEFAULT_MODEL ): AiPlatform {
 	return {
 		chat( { system, messages, onEvent, read, signal } ) {
 			const contents = toGeminiContents( messages );

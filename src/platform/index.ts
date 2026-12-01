@@ -208,6 +208,30 @@ export type AiChatRequest = {
  * Connects the AI assistant to a model. The host keeps the API key and
  * sends the requests, so the editor never sees the key.
  */
+/**
+ * A model the user can choose, as a provider lists it.
+ */
+export type AiModel = {
+	/**
+	 * The model ID, as the provider names it.
+	 */
+	id: string;
+	/**
+	 * Whether the model answers when the user chose none. It balances quality
+	 * and price, so that the assistant does not use the provider's most
+	 * expensive model unless the user chooses it. One model of each provider
+	 * is the default.
+	 */
+	isDefault?: boolean;
+	/**
+	 * How hard the model works on an answer, as the provider names the value:
+	 * the effort for Anthropic and OpenAI, the thinking level for Google.
+	 * Without it, the provider's default is used. The values a model takes
+	 * differ, and a model rejects one it does not take.
+	 */
+	effort?: string;
+};
+
 export type AiPlatform = {
 	/**
 	 * Sends the conversation to the model and streams its answer through

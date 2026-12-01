@@ -6,23 +6,40 @@ import { __ } from '@wordpress/i18n';
 /**
  * Internal dependencies
  */
-import type { AiChatRequest, AiMessage, AiPlatform, AiUsage } from '..';
+import type { AiChatRequest, AiModel, AiMessage, AiPlatform, AiUsage } from '..';
 import { READ_TOOLS, getToolActivity } from '../tools/read-tools';
 import { EDIT_TOOL, describeApplied, readErrorMessage, runToolLoop } from '../tools/edit-tools';
 import { connectionLost, requestAnswer, type AnswerEvent } from '../stream/transport';
 
 /**
- * The model that answers when no other model is chosen.
+ * The models the user can choose from: the latest model of each of the
+ * provider's tiers. The list is updated with the plugin, and only lists
+ * models that are released, not previews, and not scheduled to shut down.
  */
-export const ANTHROPIC_MODEL = 'claude-sonnet-5-5';
+export const ANTHROPIC_MODELS: AiModel[] = [
+	{
+		id: 'claude-fable-5-2',
+		effort: 'low', // Default: high.
+	},
+	{
+		id: 'claude-opus-5-5',
+		effort: 'low', // Default: medium.
+	},
+	{
+		id: 'claude-sonnet-5-5',
+		isDefault: true,
+		effort: 'low', // Default: high.
+	},
+	{
+		id: 'claude-haiku-5-5',
+		effort: 'low', // Default: medium.
+	},
+];
 
 /**
- * How hard the model works on an answer. Editing blocks does not need the
- * provider's default of `high`, and a lower effort answers faster and costs
- * less. It is only sent to `ANTHROPIC_MODEL`, because the efforts other
- * models take differ, and a model rejects one it does not take.
+ * The model that answers when no other model is chosen.
  */
-export const ANTHROPIC_EFFORT = 'medium';
+export const ANTHROPIC_DEFAULT_MODEL = ANTHROPIC_MODELS.find( ( model ) => model.isDefault )!.id;
 
 /**
  * A content block of a message, as Anthropic's Messages API has it.
@@ -90,7 +107,7 @@ const CACHE_CONTROL = { type: 'ephemeral' } as const;
  * Builds the body of a request to Anthropic's Messages API.
  *
  * The relay sets the token limit of the answer, so the body leaves it out.
- * The effort is only set for `ANTHROPIC_MODEL`.
+ * The effort is set when the model has one.
  *
  * The prompt is cached at two points. The marker on the system prompt
  * caches the tool and the system prompt, which stay the same in every
@@ -106,15 +123,16 @@ const CACHE_CONTROL = { type: 'ephemeral' } as const;
 export function buildAnthropicBody(
 	system: string,
 	messages: AnthropicMessage[],
-	model = ANTHROPIC_MODEL
+	model = ANTHROPIC_DEFAULT_MODEL
 ) {
+	const effort = ANTHROPIC_MODELS.find( ( option ) => option.id === model )?.effort;
 	return {
 		model,
 		cache_control: CACHE_CONTROL,
 		system: [ { type: 'text', text: system, cache_control: CACHE_CONTROL } ],
 		tools: [ EDIT_TOOL, ...READ_TOOLS ],
 		messages,
-		...( model === ANTHROPIC_MODEL && { output_config: { effort: ANTHROPIC_EFFORT } } ),
+		...( effort && { output_config: { effort } } ),
 	};
 }
 
@@ -305,7 +323,7 @@ const INVALID_EDIT = `Call ${ EDIT_TOOL.name } with "action" set to one of ${ ED
  * @param model The model that answers.
  * @return The connection.
  */
-export function createAnthropicPlatform( model = ANTHROPIC_MODEL ): AiPlatform {
+export function createAnthropicPlatform( model = ANTHROPIC_DEFAULT_MODEL ): AiPlatform {
 	return {
 		chat( { system, messages, onEvent, read, signal } ) {
 			const conversation = toAnthropicMessages( messages );

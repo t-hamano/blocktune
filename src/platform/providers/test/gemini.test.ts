@@ -16,8 +16,7 @@ import { EDIT_TOOL } from '../../tools/edit-tools';
 import {
 	GEMINI_EDIT_TOOL,
 	GEMINI_READ_TOOLS,
-	GEMINI_MODEL,
-	GEMINI_THINKING_LEVEL,
+	GEMINI_DEFAULT_MODEL,
 	buildGeminiBody,
 	createGeminiPlatform,
 	readGeminiErrorMessage,
@@ -64,12 +63,12 @@ describe( 'buildGeminiBody', () => {
 	it( 'sends the model, the system prompt, the edit tool, and the contents', () => {
 		const contents = toGeminiContents( [ { role: 'user', text: 'Hi' } ] );
 		expect( buildGeminiBody( 'Be brief.', contents ) ).toEqual( {
-			model: GEMINI_MODEL,
+			model: GEMINI_DEFAULT_MODEL,
 			systemInstruction: { parts: [ { text: 'Be brief.' } ] },
 			contents,
 			tools: [ { functionDeclarations: [ GEMINI_EDIT_TOOL, ...GEMINI_READ_TOOLS ] } ],
 			generationConfig: {
-				thinkingConfig: { includeThoughts: true, thinkingLevel: GEMINI_THINKING_LEVEL },
+				thinkingConfig: { includeThoughts: true, thinkingLevel: 'low' },
 			},
 		} );
 	} );

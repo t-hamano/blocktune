@@ -6,23 +6,40 @@ import { __ } from '@wordpress/i18n';
 /**
  * Internal dependencies
  */
-import type { AiChatRequest, AiMessage, AiPlatform, AiUsage } from '..';
+import type { AiChatRequest, AiModel, AiMessage, AiPlatform, AiUsage } from '..';
 import { READ_TOOLS, getToolActivity } from '../tools/read-tools';
 import { EDIT_TOOL, describeApplied, readErrorMessage, runToolLoop } from '../tools/edit-tools';
 import { connectionLost, requestAnswer, type AnswerEvent } from '../stream/transport';
 
 /**
- * The model that answers when no other model is chosen.
+ * The models the user can choose from: the latest model of each of the
+ * provider's tiers. The list is updated with the plugin, and only lists
+ * models that are released, not previews, and not scheduled to shut down.
  */
-export const OPENAI_MODEL = 'gpt-6.1-sol';
+export const OPENAI_MODELS: AiModel[] = [
+	{
+		id: 'gpt-6.2-astra',
+		effort: 'low', // Default: not documented.
+	},
+	{
+		id: 'gpt-6.2-sol',
+		isDefault: true,
+		effort: 'low', // Default: not documented.
+	},
+	{
+		id: 'gpt-6.1-terra',
+		effort: 'low', // Default: medium.
+	},
+	{
+		id: 'gpt-6-luna',
+		effort: 'low', // Default: medium.
+	},
+];
 
 /**
- * How hard the model reasons on an answer. Editing blocks does not need the
- * provider's default of `medium`, and a lower effort answers faster and
- * costs less. It is only sent to `OPENAI_MODEL`, because the efforts other
- * models take differ, and a model rejects one it does not take.
+ * The model that answers when no other model is chosen.
  */
-export const OPENAI_EFFORT = 'low';
+export const OPENAI_DEFAULT_MODEL = OPENAI_MODELS.find( ( model ) => model.isDefault )!.id;
 
 /**
  * The edit tool, as a function of OpenAI's Responses API. It is made from
@@ -93,15 +110,20 @@ export function toOpenAiInput( messages: AiMessage[] ): OpenAiItem[] {
  * The relay sets the token limit of the answer, so the body leaves it out.
  *
  * Nothing is stored at OpenAI, so the reasoning comes back encrypted, to be
- * sent again while the model goes on with the same answer. The effort is only
- * set for `OPENAI_MODEL`.
+ * sent again while the model goes on with the same answer. The effort is set
+ * when the model has one.
  *
  * @param system The system prompt.
  * @param input  The input items.
  * @param model  The model that answers.
  * @return The request body.
  */
-export function buildOpenAiBody( system: string, input: OpenAiItem[], model = OPENAI_MODEL ) {
+export function buildOpenAiBody(
+	system: string,
+	input: OpenAiItem[],
+	model = OPENAI_DEFAULT_MODEL
+) {
+	const effort = OPENAI_MODELS.find( ( option ) => option.id === model )?.effort;
 	return {
 		model,
 		instructions: system,
@@ -109,7 +131,7 @@ export function buildOpenAiBody( system: string, input: OpenAiItem[], model = OP
 		input,
 		store: false,
 		include: [ 'reasoning.encrypted_content' ],
-		...( model === OPENAI_MODEL && { reasoning: { effort: OPENAI_EFFORT } } ),
+		...( effort && { reasoning: { effort } } ),
 	};
 }
 
@@ -247,7 +269,7 @@ export function toOpenAiEvents( answer: any ): AnswerEvent[] {
  * @param model The model that answers.
  * @return The connection.
  */
-export function createOpenAiPlatform( model = OPENAI_MODEL ): AiPlatform {
+export function createOpenAiPlatform( model = OPENAI_DEFAULT_MODEL ): AiPlatform {
 	return {
 		chat( { system, messages, onEvent, read, signal } ) {
 			const input = toOpenAiInput( messages );

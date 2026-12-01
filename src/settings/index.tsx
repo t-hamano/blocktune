@@ -2,16 +2,21 @@
  * WordPress dependencies
  */
 import { useDispatch, useSelect } from '@wordpress/data';
-import { createInterpolateElement, Fragment, useEffect, useState } from '@wordpress/element';
+import { createInterpolateElement, Fragment } from '@wordpress/element';
 import { __, isRTL, sprintf } from '@wordpress/i18n';
 import { chevronLeft, chevronRight } from '@wordpress/icons';
 import { store as preferencesStore } from '@wordpress/preferences';
-import { IconButton, Link, Notice, SelectControl, Spinner, Stack, Text } from '@wordpress/ui';
+import { IconButton, Link, Notice, SelectControl, Stack, Text } from '@wordpress/ui';
 
 /**
  * Internal dependencies
  */
-import { listProviderOptions, type ModelChoice, type ProviderOption } from '../platform/select';
+import {
+	hasModel,
+	isUnavailableChoice,
+	listProviderOptions,
+	type ModelChoice,
+} from '../platform/select';
 import './style.scss';
 
 type Item = { label: string; value: string | null };
@@ -24,30 +29,6 @@ type Props = {
 };
 
 /**
- * Loads the providers that have an API key, with their models.
- *
- * @return The providers, or `null` while they load, and whether they could
- *         not be loaded.
- */
-function useProviderOptions() {
-	const [ providers, setProviders ] = useState< ProviderOption[] | null >( null );
-	const [ hasError, setHasError ] = useState( false );
-
-	useEffect( () => {
-		let isCurrent = true;
-		listProviderOptions().then(
-			( options ) => isCurrent && setProviders( options ),
-			() => isCurrent && setHasError( true )
-		);
-		return () => {
-			isCurrent = false;
-		};
-	}, [] );
-
-	return { providers, hasError };
-}
-
-/**
  * Lets the user choose the provider and model that answer, from the
  * providers that have an API key. The choice is saved for the user.
  *
@@ -55,7 +36,7 @@ function useProviderOptions() {
  * @param props.onClose Called when the user goes back to the chat.
  */
 export function ModelSettings( { onClose }: Props ) {
-	const { providers, hasError } = useProviderOptions();
+	const providers = listProviderOptions();
 	const { set } = useDispatch( preferencesStore );
 	// Preferences are kept in the user's meta, so the choice follows the
 	// user to other posts and browsers. `null` means automatic.
@@ -71,19 +52,19 @@ export function ModelSettings( { onClose }: Props ) {
 	const provider = providers?.find( ( option ) => option.id === choice?.provider );
 	const providerItems: Item[] = [
 		automatic,
-		...( providers ?? [] ).map( ( option ) => ( { label: option.name, value: option.id } ) ),
+		...providers.map( ( option ) => ( { label: option.name, value: option.id } ) ),
 	];
-	// A model the user chose stays listed after the provider retired it, so
-	// the choice is shown as it was saved.
+	// A model the user chose stays listed after an update of the plugin took
+	// it out, so the choice is shown as it was saved, with a notice.
 	const modelIds =
-		provider && choice && ! provider.models.includes( choice.model )
-			? [ choice.model, ...provider.models ]
-			: ( provider?.models ?? [] );
+		provider && choice && ! hasModel( provider.models, choice.model )
+			? [ choice.model, ...provider.models.map( ( model ) => model.id ) ]
+			: ( provider?.models.map( ( model ) => model.id ) ?? [] );
 	const modelItems: Item[] = modelIds.map( ( id ) => ( { label: id, value: id } ) );
 
 	/* translators: Used between list items, there is a space after the comma. */
 	const separator = __( ', ', 'blocktune' ); // eslint-disable-line @wordpress/i18n-no-flanking-whitespace
-	const usageLinks = ( provider ? [ provider ] : ( providers ?? [] ) ).map( ( option, index ) => (
+	const usageLinks = ( provider ? [ provider ] : providers ).map( ( option, index ) => (
 		<Fragment key={ option.id }>
 			{ index > 0 && separator }
 			<Link href={ option.usageUrl } openInNewTab>
@@ -93,17 +74,7 @@ export function ModelSettings( { onClose }: Props ) {
 	) );
 
 	let content;
-	if ( hasError ) {
-		content = (
-			<Notice.Root intent="error">
-				<Notice.Description>
-					{ __( 'The providers could not be loaded.', 'blocktune' ) }
-				</Notice.Description>
-			</Notice.Root>
-		);
-	} else if ( ! providers ) {
-		content = <Spinner aria-label={ __( 'Loading…', 'blocktune' ) } />;
-	} else if ( providers.length === 0 ) {
+	if ( providers.length === 0 ) {
 		content = (
 			<Text variant="body-sm" className="blocktune-settings__note">
 				{ __(
@@ -133,12 +104,23 @@ export function ModelSettings( { onClose }: Props ) {
 							next
 								? {
 										provider: next.id,
-										model: next.models[ 0 ] ?? '',
+										model: next.models.find( ( model ) => model.isDefault )!.id,
 									}
 								: null
 						);
 					} }
 				/>
+				{ isUnavailableChoice( choice ) && (
+					<Notice.Root intent="error">
+						<Notice.Description>
+							{ sprintf(
+								/* translators: %s: The model ID. */
+								__( 'The model %s is no longer available. Choose another model.', 'blocktune' ),
+								choice!.model
+							) }
+						</Notice.Description>
+					</Notice.Root>
+				) }
 				{ provider && choice && (
 					<SelectControl
 						label={ __( 'Model', 'blocktune' ) }

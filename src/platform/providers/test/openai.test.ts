@@ -16,8 +16,7 @@ import { EDIT_TOOL } from '../../tools/edit-tools';
 import {
 	OPENAI_EDIT_TOOL,
 	OPENAI_READ_TOOLS,
-	OPENAI_EFFORT,
-	OPENAI_MODEL,
+	OPENAI_DEFAULT_MODEL,
 	buildOpenAiBody,
 	createOpenAiPlatform,
 	readOpenAiStream,
@@ -64,17 +63,17 @@ describe( 'buildOpenAiBody', () => {
 	it( 'sends the system prompt, the edit tool, and the input, without storing them', () => {
 		const input = toOpenAiInput( [ { role: 'user', text: 'Hi' } ] );
 		expect( buildOpenAiBody( 'Be brief.', input ) ).toEqual( {
-			model: OPENAI_MODEL,
+			model: OPENAI_DEFAULT_MODEL,
 			instructions: 'Be brief.',
 			tools: [ OPENAI_EDIT_TOOL, ...OPENAI_READ_TOOLS ],
 			input,
 			store: false,
 			include: [ 'reasoning.encrypted_content' ],
-			reasoning: { effort: OPENAI_EFFORT },
+			reasoning: { effort: 'low' },
 		} );
 	} );
 
-	it( 'leaves the effort out for other models', () => {
+	it( 'leaves the effort out for models without one', () => {
 		const body = buildOpenAiBody( 'Be brief.', [], 'gpt-6-sol' );
 		expect( body ).not.toHaveProperty( 'reasoning' );
 	} );

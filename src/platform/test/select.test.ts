@@ -4,26 +4,20 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
- * WordPress dependencies
- */
-import apiFetch from '@wordpress/api-fetch';
-
-/**
  * Internal dependencies
  */
 import { createAnthropicPlatform } from '../providers/anthropic';
 import { createFallbackPlatform } from '../providers/fallback';
-import { createGeminiPlatform } from '../providers/gemini';
-import { createOpenAiPlatform } from '../providers/openai';
+import { GEMINI_DEFAULT_MODEL, createGeminiPlatform } from '../providers/gemini';
+import { OPENAI_DEFAULT_MODEL, createOpenAiPlatform } from '../providers/openai';
 import {
 	PROVIDERS,
-	chooseModel,
 	createAutoPlatform,
+	isUnavailableChoice,
 	listProviderOptions,
 	selectPlatform,
 } from '../select';
 
-vi.mock( '@wordpress/api-fetch', () => ( { default: vi.fn() } ) );
 vi.mock( '../providers/anthropic', async ( importOriginal ) => ( {
 	...( await importOriginal< object >() ),
 	createAnthropicPlatform: vi.fn( () => ( { name: 'anthropic' } ) ),
@@ -40,172 +34,129 @@ vi.mock( '../providers/fallback', () => ( {
 	createFallbackPlatform: vi.fn( () => ( { name: 'fallback' } ) ),
 } ) );
 
-const [ anthropic, openai, google ] = PROVIDERS;
-const NO_KEY = { code: 'blocktune_no_api_key', message: 'No key.' };
-
-const list = ( ...ids: string[] ) => ids.map( ( id ) => ( { id, name: id } ) );
+const [ , openai, google ] = PROVIDERS;
 
 /**
- * Answers the models route with a list, or an error, for each provider.
+ * Sets the providers that had an API key when the editor loaded.
  *
- * @param answers The answer for each provider ID. Providers left out have no
- *                key, and are not listed as connected when the editor loads.
+ * @param providers The provider IDs.
  */
-function mockModels( answers: Record< string, unknown > ) {
-	vi.stubGlobal( 'window', { blocktune: { providers: Object.keys( answers ) } } );
-	vi.mocked( apiFetch ).mockImplementation( ( async ( { path }: { path: string } ) => {
-		const provider = new URL( path, 'https://example.com' ).searchParams.get( 'provider' )!;
-		const answer = answers[ provider ] ?? NO_KEY;
-		if ( answer instanceof Error || ! Array.isArray( answer ) ) {
-			throw answer;
-		}
-		return answer;
-	} ) as never );
+function connect( ...providers: string[] ) {
+	vi.stubGlobal( 'window', { blocktune: { providers } } );
 }
 
 beforeEach( () => {
 	vi.clearAllMocks();
 } );
 
-describe( 'chooseModel', () => {
-	it( 'chooses the first recommended model in the list', () => {
-		expect( chooseModel( anthropic, list( 'claude-haiku-5-5', anthropic.recommended[ 1 ] ) ) ).toBe(
-			anthropic.recommended[ 1 ]
-		);
+describe( 'PROVIDERS', () => {
+	it( 'lists each model once', () => {
+		for ( const provider of PROVIDERS ) {
+			const ids = provider.models.map( ( model ) => model.id );
+			expect( new Set( ids ).size ).toBe( ids.length );
+		}
 	} );
 
-	it( 'chooses another model that can chat when the recommended ones were retired', () => {
-		expect(
-			chooseModel(
-				openai,
-				list( 'gpt-4.1', 'text-embedding-3-large', 'gpt-image-2', 'gpt-7-chat-latest', 'gpt-7' )
-			)
-		).toBe( 'gpt-7' );
-		expect( chooseModel( anthropic, list( 'claude-3-opus', 'claude-sonnet-6' ) ) ).toBe(
-			'claude-sonnet-6'
-		);
-		expect( chooseModel( google, list( 'gemini-embedding-001', 'gemini-4-pro' ) ) ).toBe(
-			'gemini-4-pro'
-		);
+	it( 'has one default model for each provider', () => {
+		for ( const provider of PROVIDERS ) {
+			expect( provider.models.filter( ( model ) => model.isDefault ) ).toHaveLength( 1 );
+		}
 	} );
 
-	it( 'prefers a balanced model to the most expensive one when the recommended ones were retired', () => {
-		expect( chooseModel( anthropic, list( 'claude-opus-6', 'claude-sonnet-6' ) ) ).toBe(
-			'claude-sonnet-6'
-		);
-		expect( chooseModel( openai, list( 'gpt-7-astra', 'gpt-7-sol' ) ) ).toBe( 'gpt-7-sol' );
-		expect( chooseModel( anthropic, list( 'claude-opus-6' ) ) ).toBe( 'claude-opus-6' );
-	} );
-
-	it( 'chooses the first recommended model without a list', () => {
-		expect( chooseModel( google, null ) ).toBe( google.recommended[ 0 ] );
-		expect( chooseModel( google, list( 'gemini-embedding-001' ) ) ).toBe( google.recommended[ 0 ] );
+	it( 'leaves out preview models', () => {
+		for ( const provider of PROVIDERS ) {
+			for ( const model of provider.models ) {
+				expect( model.id ).not.toMatch( /preview/ );
+			}
+		}
 	} );
 } );
 
 describe( 'selectPlatform', () => {
 	it( 'chooses providers in order, skipping the ones without a key', async () => {
-		mockModels( { openai: list( 'gpt-7' ), google: list( 'gemini-4-pro' ) } );
+		connect( 'openai', 'google' );
 
 		expect( await selectPlatform() ).toEqual( { name: 'openai' } );
-		expect( createOpenAiPlatform ).toHaveBeenCalledWith( 'gpt-7' );
+		expect( createOpenAiPlatform ).toHaveBeenCalledWith( OPENAI_DEFAULT_MODEL );
 		expect( createAnthropicPlatform ).not.toHaveBeenCalled();
 		expect( createGeminiPlatform ).not.toHaveBeenCalled();
 	} );
 
-	it( 'uses a provider with a key whose list could not be loaded', async () => {
-		mockModels( { anthropic: { code: 'blocktune_provider_unreachable' } } );
-
-		expect( await selectPlatform() ).toEqual( { name: 'anthropic' } );
-		expect( createAnthropicPlatform ).toHaveBeenCalledWith( anthropic.recommended[ 0 ] );
-	} );
-
-	it( 'does not choose when the request did not reach the plugin', async () => {
-		mockModels( { anthropic: { code: 'fetch_error' }, openai: list( 'gpt-7' ) } );
-
-		await expect( selectPlatform() ).rejects.toEqual( { code: 'fetch_error' } );
-		expect( createAnthropicPlatform ).not.toHaveBeenCalled();
-		expect( createOpenAiPlatform ).not.toHaveBeenCalled();
-	} );
-
 	it( 'uses the provider and model the user chose', async () => {
-		mockModels( { anthropic: list( 'claude-opus-6' ), openai: list( 'gpt-7', 'gpt-6' ) } );
+		connect( 'anthropic', 'openai' );
 
-		expect( await selectPlatform( { provider: 'openai', model: 'gpt-6' } ) ).toEqual( {
-			name: 'openai',
-		} );
-		expect( createOpenAiPlatform ).toHaveBeenCalledWith( 'gpt-6' );
+		expect( await selectPlatform( { provider: 'openai', model: openai.models[ 1 ].id } ) ).toEqual(
+			{
+				name: 'openai',
+			}
+		);
+		expect( createOpenAiPlatform ).toHaveBeenCalledWith( openai.models[ 1 ].id );
 		expect( createAnthropicPlatform ).not.toHaveBeenCalled();
 	} );
 
-	it( 'chooses another model of the chosen provider when the model was retired', async () => {
-		mockModels( { openai: list( 'gpt-7' ) } );
+	it( 'asks the user to choose another model when the chosen one is no longer listed', async () => {
+		connect( 'anthropic', 'openai' );
 
-		await selectPlatform( { provider: 'openai', model: 'gpt-5-old' } );
-		expect( createOpenAiPlatform ).toHaveBeenCalledWith( 'gpt-7' );
-	} );
-
-	it( 'keeps the chosen model when the list could not be loaded', async () => {
-		mockModels( { openai: { code: 'blocktune_provider_unreachable' } } );
-
-		await selectPlatform( { provider: 'openai', model: 'gpt-6' } );
-		expect( createOpenAiPlatform ).toHaveBeenCalledWith( 'gpt-6' );
+		await expect( selectPlatform( { provider: 'openai', model: 'gpt-5' } ) ).rejects.toThrow(
+			'The model gpt-5 is no longer available.'
+		);
+		expect( createOpenAiPlatform ).not.toHaveBeenCalled();
+		expect( createAnthropicPlatform ).not.toHaveBeenCalled();
 	} );
 
 	it( 'chooses automatically when the chosen provider has no key', async () => {
-		mockModels( { google: list( 'gemini-4-pro' ) } );
+		connect( 'google' );
 
-		expect( await selectPlatform( { provider: 'anthropic', model: 'claude-opus-6' } ) ).toEqual( {
-			name: 'google',
-		} );
-		expect( createGeminiPlatform ).toHaveBeenCalledWith( 'gemini-4-pro' );
+		expect( await selectPlatform( { provider: 'anthropic', model: 'claude-sonnet-4-5' } ) ).toEqual(
+			{
+				name: 'google',
+			}
+		);
+		expect( createGeminiPlatform ).toHaveBeenCalledWith( GEMINI_DEFAULT_MODEL );
 	} );
 
-	it( 'does not ask for the models of the providers that had no key when the editor loaded', async () => {
-		mockModels( { google: list( 'gemini-4-pro' ) } );
-
-		await selectPlatform( { provider: 'anthropic', model: 'claude-opus-6' } );
-		expect( apiFetch ).toHaveBeenCalledTimes( 1 );
-		expect( apiFetch ).toHaveBeenCalledWith( {
-			path: '/blocktune/v1/models?provider=google',
-		} );
-	} );
-
-	it( 'chooses automatically when the chosen provider lost its key after the editor loaded', async () => {
-		mockModels( { anthropic: NO_KEY, google: list( 'gemini-4-pro' ) } );
-
-		expect( await selectPlatform( { provider: 'anthropic', model: 'claude-opus-6' } ) ).toEqual( {
-			name: 'google',
-		} );
-	} );
-
-	it( 'falls back to the AI Client with the same order without a key', async () => {
-		mockModels( {} );
+	it( 'falls back to the AI Client without a key, with the default models first', async () => {
+		connect();
 
 		expect( await selectPlatform() ).toEqual( { name: 'fallback' } );
-		const models = vi.mocked( createFallbackPlatform ).mock.calls[ 0 ][ 0 ]!;
-		expect( models[ 0 ] ).toEqual( [ 'anthropic', anthropic.recommended[ 0 ] ] );
-		expect( models.map( ( [ provider ] ) => provider ) ).toEqual(
-			PROVIDERS.flatMap( ( provider ) => provider.recommended.map( () => provider.id ) )
+		const preferences = vi.mocked( createFallbackPlatform ).mock.calls[ 0 ][ 0 ]!;
+		expect( preferences ).toHaveLength(
+			PROVIDERS.reduce( ( count, provider ) => count + provider.models.length, 0 )
+		);
+		for ( const provider of PROVIDERS ) {
+			const ids = preferences
+				.filter( ( [ id ] ) => id === provider.id )
+				.map( ( [ , model ] ) => model );
+			expect( ids[ 0 ] ).toBe( provider.models.find( ( model ) => model.isDefault )!.id );
+		}
+		expect( preferences.map( ( [ id ] ) => id ) ).toEqual(
+			PROVIDERS.flatMap( ( provider ) => provider.models.map( () => provider.id ) )
+		);
+	} );
+} );
+
+describe( 'isUnavailableChoice', () => {
+	it( 'is true only for a model the connected provider no longer lists', () => {
+		connect( 'openai' );
+
+		expect( isUnavailableChoice( null ) ).toBe( false );
+		expect( isUnavailableChoice( { provider: 'openai', model: openai.models[ 0 ].id } ) ).toBe(
+			false
+		);
+		expect( isUnavailableChoice( { provider: 'openai', model: 'gpt-5' } ) ).toBe( true );
+		expect( isUnavailableChoice( { provider: 'anthropic', model: 'claude-sonnet-4-5' } ) ).toBe(
+			false
 		);
 	} );
 } );
 
 describe( 'listProviderOptions', () => {
-	it( 'lists the providers with a key, and the models that can chat, recommended first', async () => {
-		mockModels( {
-			openai: list( 'gpt-image-2', 'gpt-7', openai.recommended[ 1 ], 'gpt-4.1' ),
-			google: { code: 'blocktune_provider_unreachable' },
-		} );
+	it( 'lists the providers with a key, in order, with their models', () => {
+		connect( 'google', 'openai' );
 
-		expect( await listProviderOptions() ).toEqual( [
-			{
-				id: 'openai',
-				name: 'OpenAI',
-				usageUrl: openai.usageUrl,
-				models: [ openai.recommended[ 1 ], 'gpt-7' ],
-			},
-			{ id: 'google', name: 'Google', usageUrl: google.usageUrl, models: google.recommended },
+		expect( listProviderOptions() ).toEqual( [
+			{ id: 'openai', name: 'OpenAI', usageUrl: openai.usageUrl, models: openai.models },
+			{ id: 'google', name: 'Google', usageUrl: google.usageUrl, models: google.models },
 		] );
 	} );
 } );
@@ -214,10 +165,9 @@ describe( 'createAutoPlatform', () => {
 	it( 'chooses once, when the first message is sent', async () => {
 		const chat = vi.fn();
 		vi.mocked( createGeminiPlatform ).mockReturnValue( { chat } );
-		mockModels( { google: list( 'gemini-4-pro' ) } );
+		connect( 'google' );
 
 		const ai = createAutoPlatform();
-		expect( apiFetch ).not.toHaveBeenCalled();
 
 		const request = {} as Parameters< typeof chat >[ 0 ];
 		await ai.chat( request );
@@ -226,36 +176,42 @@ describe( 'createAutoPlatform', () => {
 		expect( chat ).toHaveBeenCalledTimes( 2 );
 		expect( chat ).toHaveBeenCalledWith( request );
 		expect( createGeminiPlatform ).toHaveBeenCalledTimes( 1 );
-		expect( apiFetch ).toHaveBeenCalledTimes( 1 );
 	} );
 
 	it( 'chooses again when the user chooses another model', async () => {
 		const chat = vi.fn();
 		vi.mocked( createOpenAiPlatform ).mockReturnValue( { chat } );
-		mockModels( { openai: list( 'gpt-7', 'gpt-6' ) } );
+		connect( 'openai' );
 
-		let choice = { provider: 'openai', model: 'gpt-7' };
+		let choice = { provider: 'openai', model: openai.models[ 0 ].id };
 		const ai = createAutoPlatform( () => choice );
 		const request = {} as Parameters< typeof chat >[ 0 ];
 		await ai.chat( request );
 		await ai.chat( request );
-		choice = { provider: 'openai', model: 'gpt-6' };
+		choice = { provider: 'openai', model: openai.models[ 1 ].id };
 		await ai.chat( request );
 
-		expect( vi.mocked( createOpenAiPlatform ).mock.calls ).toEqual( [ [ 'gpt-7' ], [ 'gpt-6' ] ] );
+		expect( vi.mocked( createOpenAiPlatform ).mock.calls ).toEqual( [
+			[ openai.models[ 0 ].id ],
+			[ openai.models[ 1 ].id ],
+		] );
 	} );
 
 	it( 'chooses again when the choice could not be made', async () => {
 		const chat = vi.fn();
 		vi.mocked( createGeminiPlatform ).mockReturnValue( { chat } );
-		mockModels( { anthropic: { code: 'fetch_error' } } );
+		connect( 'google' );
 
-		const ai = createAutoPlatform();
+		const ai = createAutoPlatform( () => ( { provider: 'google', model: 'gemini-2.5-pro' } ) );
 		const request = {} as Parameters< typeof chat >[ 0 ];
-		await expect( ai.chat( request ) ).rejects.toEqual( { code: 'fetch_error' } );
+		await expect( ai.chat( request ) ).rejects.toThrow( 'gemini-2.5-pro' );
 
-		mockModels( { google: list( 'gemini-4-pro' ) } );
-		await ai.chat( request );
+		google.models.push( { id: 'gemini-2.5-pro' } );
+		try {
+			await ai.chat( request );
+		} finally {
+			google.models.pop();
+		}
 
 		expect( chat ).toHaveBeenCalledWith( request );
 	} );
