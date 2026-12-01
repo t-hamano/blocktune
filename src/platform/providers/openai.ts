@@ -18,12 +18,12 @@ import { connectionLost, requestAnswer, type AnswerEvent } from '../stream/trans
  */
 export const OPENAI_MODELS: AiModel[] = [
 	{
-		id: 'gpt-6.2-sol',
-		isDefault: true,
+		id: 'gpt-6.2-astra',
 		effort: 'low', // Default: not documented.
 	},
 	{
-		id: 'gpt-6.2-astra',
+		id: 'gpt-6.2-sol',
+		isDefault: true,
 		effort: 'low', // Default: not documented.
 	},
 	{

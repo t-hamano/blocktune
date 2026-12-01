@@ -18,21 +18,21 @@ import { connectionLost, requestAnswer, type AnswerEvent } from '../stream/trans
  */
 export const GEMINI_MODELS: AiModel[] = [
 	{
-		id: 'gemini-4-hydrogen',
-		isDefault: true,
-		effort: 'low', // Default: high.
-	},
-	{
-		id: 'gemini-4-neon',
-		effort: 'low', // Default: high.
-	},
-	{
 		id: 'gemini-4-carbon',
 		effort: 'low', // Default: medium.
 	},
 	{
 		id: 'gemini-4-argon',
 		effort: 'low', // Default: medium.
+	},
+	{
+		id: 'gemini-4-neon',
+		effort: 'low', // Default: high.
+	},
+	{
+		id: 'gemini-4-hydrogen',
+		isDefault: true,
+		effort: 'low', // Default: high.
 	},
 	{
 		id: 'gemini-3.5-flash-lite',

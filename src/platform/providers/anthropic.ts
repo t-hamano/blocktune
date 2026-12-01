@@ -18,8 +18,7 @@ import { connectionLost, requestAnswer, type AnswerEvent } from '../stream/trans
  */
 export const ANTHROPIC_MODELS: AiModel[] = [
 	{
-		id: 'claude-sonnet-5-5',
-		isDefault: true,
+		id: 'claude-fable-5-2',
 		effort: 'low', // Default: high.
 	},
 	{
@@ -27,12 +26,13 @@ export const ANTHROPIC_MODELS: AiModel[] = [
 		effort: 'low', // Default: medium.
 	},
 	{
-		id: 'claude-haiku-5-5',
-		effort: 'low', // Default: medium.
+		id: 'claude-sonnet-5-5',
+		isDefault: true,
+		effort: 'low', // Default: high.
 	},
 	{
-		id: 'claude-fable-5-2',
-		effort: 'low', // Default: high.
+		id: 'claude-haiku-5-5',
+		effort: 'low', // Default: medium.
 	},
 ];
 
