@@ -12,7 +12,6 @@ import { IconButton, Link, Notice, SelectControl, Stack, Text } from '@wordpress
  * Internal dependencies
  */
 import {
-	getDefaultModel,
 	hasModel,
 	isUnavailableChoice,
 	listProviderOptions,
@@ -105,7 +104,7 @@ export function ModelSettings( { onClose }: Props ) {
 							next
 								? {
 										provider: next.id,
-										model: getDefaultModel( next.models ),
+										model: next.models.find( ( model ) => model.isDefault )!.id,
 									}
 								: null
 						);

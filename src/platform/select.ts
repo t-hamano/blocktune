@@ -90,16 +90,6 @@ function isConnected( provider: string ): boolean {
 }
 
 /**
- * Finds the model that answers when the user chose none.
- *
- * @param models The provider's models.
- * @return The model ID.
- */
-export function getDefaultModel( models: AiModel[] ): string {
-	return models.find( ( model ) => model.isDefault )!.id;
-}
-
-/**
  * Whether a model is one of the provider's models.
  *
  * @param models The provider's models.
@@ -167,7 +157,7 @@ export async function selectPlatform( choice?: ModelChoice | null ): Promise< Ai
 	}
 	const provider = PROVIDERS.find( ( { id } ) => isConnected( id ) );
 	if ( provider ) {
-		return provider.create( getDefaultModel( provider.models ) );
+		return provider.create( provider.models.find( ( model ) => model.isDefault )!.id );
 	}
 	return createFallbackPlatform(
 		PROVIDERS.flatMap( ( { id, models } ) =>

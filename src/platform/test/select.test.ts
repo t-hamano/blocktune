@@ -8,12 +8,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
  */
 import { createAnthropicPlatform } from '../providers/anthropic';
 import { createFallbackPlatform } from '../providers/fallback';
-import { createGeminiPlatform } from '../providers/gemini';
-import { createOpenAiPlatform } from '../providers/openai';
+import { GEMINI_MODEL, createGeminiPlatform } from '../providers/gemini';
+import { OPENAI_MODEL, createOpenAiPlatform } from '../providers/openai';
 import {
 	PROVIDERS,
 	createAutoPlatform,
-	getDefaultModel,
 	isUnavailableChoice,
 	listProviderOptions,
 	selectPlatform,
@@ -35,7 +34,7 @@ vi.mock( '../providers/fallback', () => ( {
 	createFallbackPlatform: vi.fn( () => ( { name: 'fallback' } ) ),
 } ) );
 
-const [ anthropic, openai, google ] = PROVIDERS;
+const [ , openai, google ] = PROVIDERS;
 
 /**
  * Sets the providers that had an API key when the editor loaded.
@@ -78,7 +77,7 @@ describe( 'selectPlatform', () => {
 		connect( 'openai', 'google' );
 
 		expect( await selectPlatform() ).toEqual( { name: 'openai' } );
-		expect( createOpenAiPlatform ).toHaveBeenCalledWith( getDefaultModel( openai.models ) );
+		expect( createOpenAiPlatform ).toHaveBeenCalledWith( OPENAI_MODEL );
 		expect( createAnthropicPlatform ).not.toHaveBeenCalled();
 		expect( createGeminiPlatform ).not.toHaveBeenCalled();
 	} );
@@ -113,7 +112,7 @@ describe( 'selectPlatform', () => {
 				name: 'google',
 			}
 		);
-		expect( createGeminiPlatform ).toHaveBeenCalledWith( getDefaultModel( google.models ) );
+		expect( createGeminiPlatform ).toHaveBeenCalledWith( GEMINI_MODEL );
 	} );
 
 	it( 'falls back to the AI Client with the same order without a key', async () => {
@@ -151,7 +150,6 @@ describe( 'listProviderOptions', () => {
 			{ id: 'openai', name: 'OpenAI', usageUrl: openai.usageUrl, models: openai.models },
 			{ id: 'google', name: 'Google', usageUrl: google.usageUrl, models: google.models },
 		] );
-		expect( getDefaultModel( anthropic.models ) ).toBe( 'claude-sonnet-5-5' );
 	} );
 } );
 
