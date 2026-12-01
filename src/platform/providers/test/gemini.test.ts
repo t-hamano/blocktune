@@ -16,6 +16,7 @@ import { EDIT_TOOL } from '../../tools/edit-tools';
 import {
 	GEMINI_EDIT_TOOL,
 	GEMINI_READ_TOOLS,
+	GEMINI_MODEL,
 	GEMINI_THINKING_LEVEL,
 	buildGeminiBody,
 	createGeminiPlatform,
@@ -62,8 +63,8 @@ describe( 'GEMINI_EDIT_TOOL', () => {
 describe( 'buildGeminiBody', () => {
 	it( 'sends the model, the system prompt, the edit tool, and the contents', () => {
 		const contents = toGeminiContents( [ { role: 'user', text: 'Hi' } ] );
-		expect( buildGeminiBody( 'Be brief.', contents, 'gemini-4-hydrogen', true ) ).toEqual( {
-			model: 'gemini-4-hydrogen',
+		expect( buildGeminiBody( 'Be brief.', contents ) ).toEqual( {
+			model: GEMINI_MODEL,
 			systemInstruction: { parts: [ { text: 'Be brief.' } ] },
 			contents,
 			tools: [ { functionDeclarations: [ GEMINI_EDIT_TOOL, ...GEMINI_READ_TOOLS ] } ],
@@ -253,7 +254,7 @@ describe( 'createGeminiPlatform', () => {
 			event.type === 'edit' ? { status: 'applied' as const } : undefined
 		);
 
-		await createGeminiPlatform( 'gemini-4-hydrogen' ).chat( {
+		await createGeminiPlatform().chat( {
 			system: 'System',
 			messages: [ { role: 'user', text: 'Rewrite this' } ],
 			onEvent,
@@ -270,7 +271,7 @@ describe( 'createGeminiPlatform', () => {
 			event.type === 'edit' ? { status: 'applied' as const, refs: [ 'b3' ] } : undefined
 		);
 
-		await createGeminiPlatform( 'gemini-4-hydrogen' ).chat( {
+		await createGeminiPlatform().chat( {
 			system: 'System',
 			messages: [ { role: 'user', text: 'Rewrite this' } ],
 			onEvent,
@@ -313,7 +314,7 @@ describe( 'createGeminiPlatform', () => {
 		const onEvent = vi.fn();
 
 		await expect(
-			createGeminiPlatform( 'gemini-4-hydrogen' ).chat( {
+			createGeminiPlatform().chat( {
 				system: 'System',
 				messages: [ { role: 'user', text: 'Rewrite this' } ],
 				onEvent,
@@ -335,7 +336,7 @@ describe( 'createGeminiPlatform', () => {
 		);
 
 		await expect(
-			createGeminiPlatform( 'gemini-4-hydrogen' ).chat( {
+			createGeminiPlatform().chat( {
 				system: 'System',
 				messages: [ { role: 'user', text: 'Hi' } ],
 				onEvent: vi.fn(),

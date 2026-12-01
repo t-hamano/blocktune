@@ -123,7 +123,7 @@ describe( 'selectPlatform', () => {
 		mockModels( { openai: list( 'gpt-7' ), google: list( 'gemini-4-pro' ) } );
 
 		expect( await selectPlatform() ).toEqual( { name: 'openai' } );
-		expect( createOpenAiPlatform ).toHaveBeenCalledWith( 'gpt-7', false );
+		expect( createOpenAiPlatform ).toHaveBeenCalledWith( 'gpt-7' );
 		expect( createAnthropicPlatform ).not.toHaveBeenCalled();
 		expect( createGeminiPlatform ).not.toHaveBeenCalled();
 	} );
@@ -132,7 +132,7 @@ describe( 'selectPlatform', () => {
 		mockModels( { anthropic: { code: 'blocktune_provider_unreachable' } } );
 
 		expect( await selectPlatform() ).toEqual( { name: 'anthropic' } );
-		expect( createAnthropicPlatform ).toHaveBeenCalledWith( anthropic.recommended[ 0 ], true );
+		expect( createAnthropicPlatform ).toHaveBeenCalledWith( anthropic.recommended[ 0 ] );
 	} );
 
 	it( 'does not choose when the request did not reach the plugin', async () => {
@@ -149,7 +149,7 @@ describe( 'selectPlatform', () => {
 		expect( await selectPlatform( { provider: 'openai', model: 'gpt-6' } ) ).toEqual( {
 			name: 'openai',
 		} );
-		expect( createOpenAiPlatform ).toHaveBeenCalledWith( 'gpt-6', false );
+		expect( createOpenAiPlatform ).toHaveBeenCalledWith( 'gpt-6' );
 		expect( createAnthropicPlatform ).not.toHaveBeenCalled();
 	} );
 
@@ -157,14 +157,14 @@ describe( 'selectPlatform', () => {
 		mockModels( { openai: list( 'gpt-7' ) } );
 
 		await selectPlatform( { provider: 'openai', model: 'gpt-5-old' } );
-		expect( createOpenAiPlatform ).toHaveBeenCalledWith( 'gpt-7', false );
+		expect( createOpenAiPlatform ).toHaveBeenCalledWith( 'gpt-7' );
 	} );
 
 	it( 'keeps the chosen model when the list could not be loaded', async () => {
 		mockModels( { openai: { code: 'blocktune_provider_unreachable' } } );
 
 		await selectPlatform( { provider: 'openai', model: 'gpt-6' } );
-		expect( createOpenAiPlatform ).toHaveBeenCalledWith( 'gpt-6', false );
+		expect( createOpenAiPlatform ).toHaveBeenCalledWith( 'gpt-6' );
 	} );
 
 	it( 'chooses automatically when the chosen provider has no key', async () => {
@@ -173,7 +173,7 @@ describe( 'selectPlatform', () => {
 		expect( await selectPlatform( { provider: 'anthropic', model: 'claude-opus-6' } ) ).toEqual( {
 			name: 'google',
 		} );
-		expect( createGeminiPlatform ).toHaveBeenCalledWith( 'gemini-4-pro', false );
+		expect( createGeminiPlatform ).toHaveBeenCalledWith( 'gemini-4-pro' );
 	} );
 
 	it( 'does not ask for the models of the providers that had no key when the editor loaded', async () => {
@@ -257,10 +257,7 @@ describe( 'createAutoPlatform', () => {
 		choice = { provider: 'openai', model: 'gpt-6' };
 		await ai.chat( request );
 
-		expect( vi.mocked( createOpenAiPlatform ).mock.calls ).toEqual( [
-			[ 'gpt-7', false ],
-			[ 'gpt-6', false ],
-		] );
+		expect( vi.mocked( createOpenAiPlatform ).mock.calls ).toEqual( [ [ 'gpt-7' ], [ 'gpt-6' ] ] );
 	} );
 
 	it( 'chooses again when the choice could not be made', async () => {

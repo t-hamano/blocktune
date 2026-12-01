@@ -17,6 +17,7 @@ import {
 	OPENAI_EDIT_TOOL,
 	OPENAI_READ_TOOLS,
 	OPENAI_EFFORT,
+	OPENAI_MODEL,
 	buildOpenAiBody,
 	createOpenAiPlatform,
 	readOpenAiStream,
@@ -62,8 +63,8 @@ describe( 'OPENAI_EDIT_TOOL', () => {
 describe( 'buildOpenAiBody', () => {
 	it( 'sends the system prompt, the edit tool, and the input, without storing them', () => {
 		const input = toOpenAiInput( [ { role: 'user', text: 'Hi' } ] );
-		expect( buildOpenAiBody( 'Be brief.', input, 'gpt-6.2-sol', true ) ).toEqual( {
-			model: 'gpt-6.2-sol',
+		expect( buildOpenAiBody( 'Be brief.', input ) ).toEqual( {
+			model: OPENAI_MODEL,
 			instructions: 'Be brief.',
 			tools: [ OPENAI_EDIT_TOOL, ...OPENAI_READ_TOOLS ],
 			input,
@@ -315,7 +316,7 @@ describe( 'createOpenAiPlatform', () => {
 			event.type === 'edit' ? { status: 'applied' as const } : undefined
 		);
 
-		await createOpenAiPlatform( 'gpt-6.2-sol' ).chat( {
+		await createOpenAiPlatform().chat( {
 			system: 'System',
 			messages: [ { role: 'user', text: 'Rewrite this' } ],
 			onEvent,
@@ -332,7 +333,7 @@ describe( 'createOpenAiPlatform', () => {
 			event.type === 'edit' ? { status: 'applied' as const } : undefined
 		);
 
-		await createOpenAiPlatform( 'gpt-6.2-sol' ).chat( {
+		await createOpenAiPlatform().chat( {
 			system: 'System',
 			messages: [ { role: 'user', text: 'Rewrite this' } ],
 			onEvent,
@@ -359,7 +360,7 @@ describe( 'createOpenAiPlatform', () => {
 		const onEvent = vi.fn();
 
 		await expect(
-			createOpenAiPlatform( 'gpt-6.2-sol' ).chat( {
+			createOpenAiPlatform().chat( {
 				system: 'System',
 				messages: [ { role: 'user', text: 'Rewrite this' } ],
 				onEvent,

@@ -7,10 +7,10 @@ import apiFetch from '@wordpress/api-fetch';
  * Internal dependencies
  */
 import type { AiPlatform } from '.';
-import { createAnthropicPlatform } from './providers/anthropic';
+import { ANTHROPIC_MODEL, createAnthropicPlatform } from './providers/anthropic';
 import { createFallbackPlatform } from './providers/fallback';
-import { createGeminiPlatform } from './providers/gemini';
-import { createOpenAiPlatform } from './providers/openai';
+import { GEMINI_MODEL, createGeminiPlatform } from './providers/gemini';
+import { OPENAI_MODEL, createOpenAiPlatform } from './providers/openai';
 
 /**
  * A provider the plugin streams answers from.
@@ -31,8 +31,7 @@ type Provider = {
 	/**
 	 * The models to use, best first. They balance quality and price, so
 	 * that the assistant does not use the provider's most expensive model
-	 * unless the user chooses it. The provider's effort or thinking level
-	 * is tuned for the first one, and only sent to it.
+	 * unless the user chooses it.
 	 */
 	recommended: string[];
 	/**
@@ -49,14 +48,7 @@ type Provider = {
 	 * left out too, because they can be shut down at short notice.
 	 */
 	canChat: ( model: string ) => boolean;
-	/**
-	 * Connects to the provider.
-	 *
-	 * @param model The model that answers.
-	 * @param tuned Whether to send the effort or thinking level tuned for
-	 *              the first recommended model.
-	 */
-	create: ( model: string, tuned: boolean ) => AiPlatform;
+	create: ( model: string ) => AiPlatform;
 };
 
 /**
@@ -67,7 +59,7 @@ export const PROVIDERS: Provider[] = [
 		id: 'anthropic',
 		name: 'Anthropic',
 		usageUrl: 'https://platform.claude.com/usage',
-		recommended: [ 'claude-sonnet-5-5', 'claude-sonnet-5' ],
+		recommended: [ ANTHROPIC_MODEL, 'claude-sonnet-5' ],
 		canChat: ( model ) => /^claude-(?:opus|sonnet)-(?:4-[6-9]|[5-9]|\d{2,})/.test( model ),
 		affordable: ( model ) => model.startsWith( 'claude-sonnet-' ),
 		create: createAnthropicPlatform,
@@ -76,7 +68,7 @@ export const PROVIDERS: Provider[] = [
 		id: 'openai',
 		name: 'OpenAI',
 		usageUrl: 'https://platform.openai.com/usage',
-		recommended: [ 'gpt-6.2-sol', 'gpt-6.1-sol' ],
+		recommended: [ OPENAI_MODEL, 'gpt-6.1-sol' ],
 		// OpenAI also lists models for images, audio, and search, and the
 		// models ChatGPT uses, which cannot write as many tokens as the
 		// adapters ask for.
@@ -90,25 +82,13 @@ export const PROVIDERS: Provider[] = [
 		id: 'google',
 		name: 'Google',
 		usageUrl: 'https://aistudio.google.com/usage',
-		recommended: [ 'gemini-4-hydrogen', 'gemini-3.8-flash' ],
+		recommended: [ GEMINI_MODEL, 'gemini-3.8-flash' ],
 		canChat: ( model ) =>
 			/^gemini-(?:3\.[5-9]|[4-9]|\d{2,})/.test( model ) &&
 			! /image|audio|tts|embedding|live|transcribe|preview/.test( model ),
 		create: createGeminiPlatform,
 	},
 ];
-
-/**
- * Connects to a provider, with the tuned effort or thinking level when the
- * model is the first recommended one.
- *
- * @param provider The provider.
- * @param model    The model that answers.
- * @return The connection.
- */
-function createPlatform( provider: Provider, model: string ): AiPlatform {
-	return provider.create( model, model === provider.recommended[ 0 ] );
-}
 
 /**
  * A model from a provider's model list.
@@ -244,13 +224,13 @@ export async function selectPlatform( choice?: ModelChoice | null ): Promise< Ai
 				! models || models.some( ( { id } ) => id === choice!.model )
 					? choice!.model
 					: chooseModel( chosen, models );
-			return createPlatform( chosen, model );
+			return chosen.create( model );
 		}
 	}
 	for ( const provider of PROVIDERS ) {
 		const models = await loadModels( provider.id );
 		if ( models !== false ) {
-			return createPlatform( provider, chooseModel( provider, models ) );
+			return provider.create( chooseModel( provider, models ) );
 		}
 	}
 	return createFallbackPlatform(

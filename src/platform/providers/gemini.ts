@@ -12,11 +12,15 @@ import { EDIT_TOOL, describeApplied, runToolLoop } from '../tools/edit-tools';
 import { connectionLost, requestAnswer, type AnswerEvent } from '../stream/transport';
 
 /**
+ * The model that answers when no other model is chosen.
+ */
+export const GEMINI_MODEL = 'gemini-4-hydrogen';
+
+/**
  * How much the model thinks on an answer. Editing blocks does not need the
  * provider's default of `high`, and a lower level answers faster and costs
- * less. It is tuned for the first recommended model of the provider in
- * `select.ts`, and only sent to it, because the levels other models take
- * differ, and a model rejects one it does not take.
+ * less. It is only sent to `GEMINI_MODEL`, because the levels other models
+ * take differ, and a model rejects one it does not take.
  */
 export const GEMINI_THINKING_LEVEL = 'low';
 
@@ -111,15 +115,9 @@ export function toGeminiContents( messages: AiMessage[] ): GeminiContent[] {
  * @param system   The system prompt.
  * @param contents The contents.
  * @param model    The model that answers.
- * @param tuned    Whether to send the level tuned for the model.
  * @return The request body.
  */
-export function buildGeminiBody(
-	system: string,
-	contents: GeminiContent[],
-	model: string,
-	tuned = false
-) {
+export function buildGeminiBody( system: string, contents: GeminiContent[], model = GEMINI_MODEL ) {
 	return {
 		model,
 		systemInstruction: { parts: [ { text: system } ] },
@@ -129,7 +127,7 @@ export function buildGeminiBody(
 			// Summaries of the thoughts arrive, so the user sees that the model is thinking.
 			thinkingConfig: {
 				includeThoughts: true,
-				...( tuned && { thinkingLevel: GEMINI_THINKING_LEVEL } ),
+				...( model === GEMINI_MODEL && { thinkingLevel: GEMINI_THINKING_LEVEL } ),
 			},
 		},
 	};
@@ -301,10 +299,9 @@ export async function readGeminiStream(
  * which adds the site's API key on the server.
  *
  * @param model The model that answers.
- * @param tuned Whether to send the level tuned for the model.
  * @return The connection.
  */
-export function createGeminiPlatform( model: string, tuned = false ): AiPlatform {
+export function createGeminiPlatform( model = GEMINI_MODEL ): AiPlatform {
 	return {
 		chat( { system, messages, onEvent, read, signal } ) {
 			const contents = toGeminiContents( messages );
@@ -314,7 +311,7 @@ export function createGeminiPlatform( model: string, tuned = false ): AiPlatform
 						readGeminiStream(
 							requestAnswer( {
 								provider: 'google',
-								body: buildGeminiBody( system, contents, model, tuned ),
+								body: buildGeminiBody( system, contents, model ),
 								signal,
 								readError: readGeminiErrorMessage,
 								// The whole answer has the shape of one piece of a streamed one.
