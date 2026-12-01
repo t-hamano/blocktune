@@ -17,7 +17,9 @@ import { connectionLost, requestAnswer, type AnswerEvent } from '../stream/trans
  * models that are released, not previews, and not scheduled to shut down.
  */
 export const OPENAI_MODELS: AiModel[] = [
-	{ id: 'gpt-6.2-sol', isDefault: true },
+	// How hard the model reasons on an answer. Editing blocks does not need the provider's
+	// default of `medium`, and a lower effort answers faster and costs less.
+	{ id: 'gpt-6.2-sol', isDefault: true, effort: 'low' },
 	{ id: 'gpt-6.2-astra' },
 	{ id: 'gpt-6.1-terra' },
 	{ id: 'gpt-6-luna' },
@@ -27,14 +29,6 @@ export const OPENAI_MODELS: AiModel[] = [
  * The model that answers when no other model is chosen.
  */
 export const OPENAI_MODEL = OPENAI_MODELS.find( ( model ) => model.isDefault )!.id;
-
-/**
- * How hard the model reasons on an answer. Editing blocks does not need the
- * provider's default of `medium`, and a lower effort answers faster and
- * costs less. It is only sent to `OPENAI_MODEL`, because the efforts other
- * models take differ, and a model rejects one it does not take.
- */
-export const OPENAI_EFFORT = 'low';
 
 /**
  * The edit tool, as a function of OpenAI's Responses API. It is made from
@@ -105,8 +99,8 @@ export function toOpenAiInput( messages: AiMessage[] ): OpenAiItem[] {
  * The relay sets the token limit of the answer, so the body leaves it out.
  *
  * Nothing is stored at OpenAI, so the reasoning comes back encrypted, to be
- * sent again while the model goes on with the same answer. The effort is only
- * set for `OPENAI_MODEL`.
+ * sent again while the model goes on with the same answer. The effort is set
+ * when the model has one.
  *
  * @param system The system prompt.
  * @param input  The input items.
@@ -114,6 +108,7 @@ export function toOpenAiInput( messages: AiMessage[] ): OpenAiItem[] {
  * @return The request body.
  */
 export function buildOpenAiBody( system: string, input: OpenAiItem[], model = OPENAI_MODEL ) {
+	const effort = OPENAI_MODELS.find( ( option ) => option.id === model )?.effort;
 	return {
 		model,
 		instructions: system,
@@ -121,7 +116,7 @@ export function buildOpenAiBody( system: string, input: OpenAiItem[], model = OP
 		input,
 		store: false,
 		include: [ 'reasoning.encrypted_content' ],
-		...( model === OPENAI_MODEL && { reasoning: { effort: OPENAI_EFFORT } } ),
+		...( effort && { reasoning: { effort } } ),
 	};
 }
 

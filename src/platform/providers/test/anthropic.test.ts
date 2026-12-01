@@ -13,7 +13,6 @@ import apiFetch from '@wordpress/api-fetch';
  */
 import type { AiStreamEvent } from '../..';
 import {
-	ANTHROPIC_EFFORT,
 	ANTHROPIC_MODEL,
 	buildAnthropicBody,
 	createAnthropicPlatform,
@@ -54,7 +53,7 @@ describe( 'buildAnthropicBody', () => {
 			system: [ { type: 'text', text: 'Be brief.', cache_control: { type: 'ephemeral' } } ],
 			tools: [ EDIT_TOOL, ...READ_TOOLS ],
 			messages,
-			output_config: { effort: ANTHROPIC_EFFORT },
+			output_config: { effort: 'medium' },
 		} );
 	} );
 

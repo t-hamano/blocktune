@@ -17,7 +17,9 @@ import { connectionLost, requestAnswer, type AnswerEvent } from '../stream/trans
  * models that are released, not previews, and not scheduled to shut down.
  */
 export const ANTHROPIC_MODELS: AiModel[] = [
-	{ id: 'claude-sonnet-5-5', isDefault: true },
+	// How hard the model works on an answer. Editing blocks does not need the provider's default
+	// of `high`, and a lower effort answers faster and costs less.
+	{ id: 'claude-sonnet-5-5', isDefault: true, effort: 'medium' },
 	{ id: 'claude-opus-5-5' },
 	{ id: 'claude-haiku-5-5' },
 	{ id: 'claude-fable-5-2' },
@@ -27,14 +29,6 @@ export const ANTHROPIC_MODELS: AiModel[] = [
  * The model that answers when no other model is chosen.
  */
 export const ANTHROPIC_MODEL = ANTHROPIC_MODELS.find( ( model ) => model.isDefault )!.id;
-
-/**
- * How hard the model works on an answer. Editing blocks does not need the
- * provider's default of `high`, and a lower effort answers faster and costs
- * less. It is only sent to `ANTHROPIC_MODEL`, because the efforts other
- * models take differ, and a model rejects one it does not take.
- */
-export const ANTHROPIC_EFFORT = 'medium';
 
 /**
  * A content block of a message, as Anthropic's Messages API has it.
@@ -102,7 +96,7 @@ const CACHE_CONTROL = { type: 'ephemeral' } as const;
  * Builds the body of a request to Anthropic's Messages API.
  *
  * The relay sets the token limit of the answer, so the body leaves it out.
- * The effort is only set for `ANTHROPIC_MODEL`.
+ * The effort is set when the model has one.
  *
  * The prompt is cached at two points. The marker on the system prompt
  * caches the tool and the system prompt, which stay the same in every
@@ -120,13 +114,14 @@ export function buildAnthropicBody(
 	messages: AnthropicMessage[],
 	model = ANTHROPIC_MODEL
 ) {
+	const effort = ANTHROPIC_MODELS.find( ( option ) => option.id === model )?.effort;
 	return {
 		model,
 		cache_control: CACHE_CONTROL,
 		system: [ { type: 'text', text: system, cache_control: CACHE_CONTROL } ],
 		tools: [ EDIT_TOOL, ...READ_TOOLS ],
 		messages,
-		...( model === ANTHROPIC_MODEL && { output_config: { effort: ANTHROPIC_EFFORT } } ),
+		...( effort && { output_config: { effort } } ),
 	};
 }
 

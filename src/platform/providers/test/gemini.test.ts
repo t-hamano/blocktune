@@ -17,7 +17,6 @@ import {
 	GEMINI_EDIT_TOOL,
 	GEMINI_READ_TOOLS,
 	GEMINI_MODEL,
-	GEMINI_THINKING_LEVEL,
 	buildGeminiBody,
 	createGeminiPlatform,
 	readGeminiErrorMessage,
@@ -69,7 +68,7 @@ describe( 'buildGeminiBody', () => {
 			contents,
 			tools: [ { functionDeclarations: [ GEMINI_EDIT_TOOL, ...GEMINI_READ_TOOLS ] } ],
 			generationConfig: {
-				thinkingConfig: { includeThoughts: true, thinkingLevel: GEMINI_THINKING_LEVEL },
+				thinkingConfig: { includeThoughts: true, thinkingLevel: 'low' },
 			},
 		} );
 	} );

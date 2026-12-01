@@ -223,6 +223,13 @@ export type AiModel = {
 	 * is the default.
 	 */
 	isDefault?: boolean;
+	/**
+	 * How hard the model works on an answer, as the provider names the value:
+	 * the effort for Anthropic and OpenAI, the thinking level for Google.
+	 * Without it, the provider's default is used. The values a model takes
+	 * differ, and a model rejects one it does not take.
+	 */
+	effort?: string;
 };
 
 export type AiPlatform = {
