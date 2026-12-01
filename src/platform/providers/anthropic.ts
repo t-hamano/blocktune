@@ -28,7 +28,7 @@ export const ANTHROPIC_MODELS: AiModel[] = [
 /**
  * The model that answers when no other model is chosen.
  */
-export const ANTHROPIC_MODEL = ANTHROPIC_MODELS.find( ( model ) => model.isDefault )!.id;
+export const ANTHROPIC_DEFAULT_MODEL = ANTHROPIC_MODELS.find( ( model ) => model.isDefault )!.id;
 
 /**
  * A content block of a message, as Anthropic's Messages API has it.
@@ -112,7 +112,7 @@ const CACHE_CONTROL = { type: 'ephemeral' } as const;
 export function buildAnthropicBody(
 	system: string,
 	messages: AnthropicMessage[],
-	model = ANTHROPIC_MODEL
+	model = ANTHROPIC_DEFAULT_MODEL
 ) {
 	const effort = ANTHROPIC_MODELS.find( ( option ) => option.id === model )?.effort;
 	return {
@@ -312,7 +312,7 @@ const INVALID_EDIT = `Call ${ EDIT_TOOL.name } with "action" set to one of ${ ED
  * @param model The model that answers.
  * @return The connection.
  */
-export function createAnthropicPlatform( model = ANTHROPIC_MODEL ): AiPlatform {
+export function createAnthropicPlatform( model = ANTHROPIC_DEFAULT_MODEL ): AiPlatform {
 	return {
 		chat( { system, messages, onEvent, read, signal } ) {
 			const conversation = toAnthropicMessages( messages );

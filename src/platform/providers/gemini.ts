@@ -29,7 +29,7 @@ export const GEMINI_MODELS: AiModel[] = [
 /**
  * The model that answers when no other model is chosen.
  */
-export const GEMINI_MODEL = GEMINI_MODELS.find( ( model ) => model.isDefault )!.id;
+export const GEMINI_DEFAULT_MODEL = GEMINI_MODELS.find( ( model ) => model.isDefault )!.id;
 
 /**
  * The edit tool, as a function declaration of Google's Gemini API. It is
@@ -124,7 +124,11 @@ export function toGeminiContents( messages: AiMessage[] ): GeminiContent[] {
  * @param model    The model that answers.
  * @return The request body.
  */
-export function buildGeminiBody( system: string, contents: GeminiContent[], model = GEMINI_MODEL ) {
+export function buildGeminiBody(
+	system: string,
+	contents: GeminiContent[],
+	model = GEMINI_DEFAULT_MODEL
+) {
 	const effort = GEMINI_MODELS.find( ( option ) => option.id === model )?.effort;
 	return {
 		model,
@@ -309,7 +313,7 @@ export async function readGeminiStream(
  * @param model The model that answers.
  * @return The connection.
  */
-export function createGeminiPlatform( model = GEMINI_MODEL ): AiPlatform {
+export function createGeminiPlatform( model = GEMINI_DEFAULT_MODEL ): AiPlatform {
 	return {
 		chat( { system, messages, onEvent, read, signal } ) {
 			const contents = toGeminiContents( messages );

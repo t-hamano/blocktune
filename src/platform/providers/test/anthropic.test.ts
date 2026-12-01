@@ -13,7 +13,7 @@ import apiFetch from '@wordpress/api-fetch';
  */
 import type { AiStreamEvent } from '../..';
 import {
-	ANTHROPIC_MODEL,
+	ANTHROPIC_DEFAULT_MODEL,
 	buildAnthropicBody,
 	createAnthropicPlatform,
 	readAnthropicStream,
@@ -48,7 +48,7 @@ describe( 'buildAnthropicBody', () => {
 	it( 'sends the system prompt, the edit tool, and the messages', () => {
 		const messages = toAnthropicMessages( [ { role: 'user', text: 'Hi' } ] );
 		expect( buildAnthropicBody( 'Be brief.', messages ) ).toEqual( {
-			model: ANTHROPIC_MODEL,
+			model: ANTHROPIC_DEFAULT_MODEL,
 			cache_control: { type: 'ephemeral' },
 			system: [ { type: 'text', text: 'Be brief.', cache_control: { type: 'ephemeral' } } ],
 			tools: [ EDIT_TOOL, ...READ_TOOLS ],

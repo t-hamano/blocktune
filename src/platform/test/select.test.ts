@@ -8,8 +8,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
  */
 import { createAnthropicPlatform } from '../providers/anthropic';
 import { createFallbackPlatform } from '../providers/fallback';
-import { GEMINI_MODEL, createGeminiPlatform } from '../providers/gemini';
-import { OPENAI_MODEL, createOpenAiPlatform } from '../providers/openai';
+import { GEMINI_DEFAULT_MODEL, createGeminiPlatform } from '../providers/gemini';
+import { OPENAI_DEFAULT_MODEL, createOpenAiPlatform } from '../providers/openai';
 import {
 	PROVIDERS,
 	createAutoPlatform,
@@ -77,7 +77,7 @@ describe( 'selectPlatform', () => {
 		connect( 'openai', 'google' );
 
 		expect( await selectPlatform() ).toEqual( { name: 'openai' } );
-		expect( createOpenAiPlatform ).toHaveBeenCalledWith( OPENAI_MODEL );
+		expect( createOpenAiPlatform ).toHaveBeenCalledWith( OPENAI_DEFAULT_MODEL );
 		expect( createAnthropicPlatform ).not.toHaveBeenCalled();
 		expect( createGeminiPlatform ).not.toHaveBeenCalled();
 	} );
@@ -112,7 +112,7 @@ describe( 'selectPlatform', () => {
 				name: 'google',
 			}
 		);
-		expect( createGeminiPlatform ).toHaveBeenCalledWith( GEMINI_MODEL );
+		expect( createGeminiPlatform ).toHaveBeenCalledWith( GEMINI_DEFAULT_MODEL );
 	} );
 
 	it( 'falls back to the AI Client with the same order without a key', async () => {

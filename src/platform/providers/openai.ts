@@ -28,7 +28,7 @@ export const OPENAI_MODELS: AiModel[] = [
 /**
  * The model that answers when no other model is chosen.
  */
-export const OPENAI_MODEL = OPENAI_MODELS.find( ( model ) => model.isDefault )!.id;
+export const OPENAI_DEFAULT_MODEL = OPENAI_MODELS.find( ( model ) => model.isDefault )!.id;
 
 /**
  * The edit tool, as a function of OpenAI's Responses API. It is made from
@@ -107,7 +107,11 @@ export function toOpenAiInput( messages: AiMessage[] ): OpenAiItem[] {
  * @param model  The model that answers.
  * @return The request body.
  */
-export function buildOpenAiBody( system: string, input: OpenAiItem[], model = OPENAI_MODEL ) {
+export function buildOpenAiBody(
+	system: string,
+	input: OpenAiItem[],
+	model = OPENAI_DEFAULT_MODEL
+) {
 	const effort = OPENAI_MODELS.find( ( option ) => option.id === model )?.effort;
 	return {
 		model,
@@ -254,7 +258,7 @@ export function toOpenAiEvents( answer: any ): AnswerEvent[] {
  * @param model The model that answers.
  * @return The connection.
  */
-export function createOpenAiPlatform( model = OPENAI_MODEL ): AiPlatform {
+export function createOpenAiPlatform( model = OPENAI_DEFAULT_MODEL ): AiPlatform {
 	return {
 		chat( { system, messages, onEvent, read, signal } ) {
 			const input = toOpenAiInput( messages );
