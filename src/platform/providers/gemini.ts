@@ -82,8 +82,13 @@ type GeminiContent = { role: 'user' | 'model'; parts: GeminiPart[] };
  * Converts the conversation into Gemini's contents.
  *
  * Earlier answers are sent as their text and edits, with the reference IDs
- * of the blocks the edits added. The model's thoughts are not kept. Gemini only checks thought signatures in the current turn,
- * which starts with the user's new message, so the history needs none.
+ * of the blocks the edits added. The model's thoughts are not kept. Gemini
+ * only checks thought signatures in the current turn, which starts with the
+ * user's new message, so the history needs none.
+ *
+ * A user message is not joined to the function responses before it: Gemini
+ * does not start a turn at content that has function responses, so it would
+ * check the signatures of the earlier edits too, which have none.
  *
  * @param messages The conversation.
  * @return The contents.
@@ -95,7 +100,7 @@ export function toGeminiContents( messages: AiMessage[] ): GeminiContent[] {
 			return;
 		}
 		const last = result[ result.length - 1 ];
-		if ( last?.role === role ) {
+		if ( last?.role === role && ! last.parts.some( ( part ) => part.functionResponse ) ) {
 			last.parts.push( ...parts );
 		} else {
 			result.push( { role, parts } );

@@ -122,10 +122,20 @@ describe( 'toGeminiContents', () => {
 							response: { output: 'The edit was applied.' },
 						},
 					},
-					{ text: 'Thanks' },
 				],
 			},
+			{ role: 'user', parts: [ { text: 'Thanks' } ] },
 		] );
+	} );
+
+	it( 'joins user messages in a row', () => {
+		expect(
+			toGeminiContents( [
+				{ role: 'user', text: 'Hi' },
+				{ role: 'assistant', text: '' },
+				{ role: 'user', text: 'Rewrite this' },
+			] )
+		).toEqual( [ { role: 'user', parts: [ { text: 'Hi' }, { text: 'Rewrite this' } ] } ] );
 	} );
 } );
 
