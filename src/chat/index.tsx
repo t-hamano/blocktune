@@ -83,10 +83,13 @@ export function formatUsage( usage: AiUsage ) {
 // again, and earlier answers keep their parsed Markdown.
 const AssistantMessage = memo( function ( { message }: { message: AssistantChatMessage } ) {
 	const activity = message.status === 'streaming' ? message.activity : undefined;
+	// The model says what it changed before it writes the edits, so its words
+	// are shown faded until the edits are applied.
+	const isPending = activity === 'editing';
 
 	return (
 		<Stack className="blocktune-chat__message is-assistant" direction="column" gap="sm">
-			{ message.text && <AnswerMarkdown>{ message.text }</AnswerMarkdown> }
+			{ message.text && <AnswerMarkdown isPending={ isPending }>{ message.text }</AnswerMarkdown> }
 			{ message.editStatus === 'applied' && (
 				<Text variant="body-sm" className="blocktune-chat__note">
 					{ __( 'Edited the content.', 'blocktune' ) }
