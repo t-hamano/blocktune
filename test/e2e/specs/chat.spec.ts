@@ -160,6 +160,10 @@ test.describe( 'Chat', () => {
 			await sidebar.getByRole( 'textbox', { name: 'Message' } ).fill( 'Add a greeting.' );
 			await sidebar.getByRole( 'button', { name: 'Send' } ).click();
 
+			await expect( sidebar.getByText( 'An error occurred.' ) ).toBeVisible();
+			await expect( sidebar.getByText( 'The model is overloaded.' ) ).toBeHidden();
+
+			await sidebar.getByText( 'Details' ).click();
 			await expect( sidebar.getByText( 'The model is overloaded.' ) ).toBeVisible();
 		} );
 

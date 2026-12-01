@@ -51,6 +51,22 @@
 	color: var(--wpds-color-foreground-content-neutral-weak);
 }
 
+// The error from the provider can be long, so it is folded away under the
+// short message.
+.blocktune-chat__error-details {
+	margin-top: var(--wpds-dimension-gap-xs);
+
+	summary {
+		cursor: pointer;
+	}
+
+	p {
+		max-height: 10em;
+		margin: var(--wpds-dimension-gap-xs) 0 0;
+		overflow-y: auto;
+	}
+}
+
 // Basic styles for the elements that the AI's Markdown answers turn into,
 // such as paragraphs, lists, code, and tables.
 .blocktune-chat__markdown {

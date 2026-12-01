@@ -122,8 +122,14 @@ const AssistantMessage = memo( function ( { message }: { message: AssistantChatM
 			) }
 			{ message.status === 'error' && (
 				<Notice.Root intent="error">
-					<Notice.Description>
-						{ message.error || __( 'The answer could not be loaded.', 'blocktune' ) }
+					<Notice.Description render={ <div /> }>
+						{ __( 'An error occurred.', 'blocktune' ) }
+						{ message.error && (
+							<details className="blocktune-chat__error-details">
+								<summary>{ __( 'Details', 'blocktune' ) }</summary>
+								<p>{ message.error }</p>
+							</details>
+						) }
 					</Notice.Description>
 				</Notice.Root>
 			) }
