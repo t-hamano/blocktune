@@ -1,7 +1,7 @@
 /**
  * WordPress dependencies
  */
-import apiFetch from '@wordpress/api-fetch';
+import { __, sprintf } from '@wordpress/i18n';
 
 /**
  * Internal dependencies
@@ -29,25 +29,15 @@ type Provider = {
 	 */
 	usageUrl: string;
 	/**
-	 * The models to use, best first. They balance quality and price, so
-	 * that the assistant does not use the provider's most expensive model
-	 * unless the user chooses it.
+	 * The models the user can choose from: the latest model of each of the
+	 * provider's tiers. The first one is used when the user chose none. It
+	 * balances quality and price, so that the assistant does not use the
+	 * provider's most expensive model unless the user chooses it.
+	 *
+	 * The list is updated with the plugin, and only lists models that are
+	 * released, not previews, and not scheduled to shut down.
 	 */
-	recommended: string[];
-	/**
-	 * Whether a model is preferred when none of the recommended models is
-	 * in the provider's list, to keep away from the most expensive models.
-	 * Without it, any model that can chat is preferred.
-	 */
-	affordable?: ( model: string ) => boolean;
-	/**
-	 * Whether a model from the provider's list can chat, for when none of
-	 * the recommended models is in it. Older models are left out, because
-	 * they cannot write as many tokens as the adapters ask for, or their
-	 * provider has announced that they will shut down. Preview models are
-	 * left out too, because they can be shut down at short notice.
-	 */
-	canChat: ( model: string ) => boolean;
+	models: string[];
 	create: ( model: string ) => AiPlatform;
 };
 
@@ -59,99 +49,30 @@ export const PROVIDERS: Provider[] = [
 		id: 'anthropic',
 		name: 'Anthropic',
 		usageUrl: 'https://platform.claude.com/usage',
-		recommended: [ ANTHROPIC_MODEL, 'claude-sonnet-5' ],
-		canChat: ( model ) => /^claude-(?:opus|sonnet)-(?:4-[6-9]|[5-9]|\d{2,})/.test( model ),
-		affordable: ( model ) => model.startsWith( 'claude-sonnet-' ),
+		models: [ ANTHROPIC_MODEL, 'claude-opus-5-5', 'claude-haiku-5-5', 'claude-fable-5-2' ],
 		create: createAnthropicPlatform,
 	},
 	{
 		id: 'openai',
 		name: 'OpenAI',
 		usageUrl: 'https://platform.openai.com/usage',
-		recommended: [ OPENAI_MODEL, 'gpt-6.1-sol' ],
-		// OpenAI also lists models for images, audio, and search, and the
-		// models ChatGPT uses, which cannot write as many tokens as the
-		// adapters ask for.
-		canChat: ( model ) =>
-			/^gpt-(?:[6-9]|\d{2,})/.test( model ) &&
-			! /image|audio|realtime|tts|transcribe|search|chat|preview/.test( model ),
-		affordable: ( model ) => /-sol\b/.test( model ),
+		models: [ OPENAI_MODEL, 'gpt-6.2-astra', 'gpt-6.1-terra', 'gpt-6-luna' ],
 		create: createOpenAiPlatform,
 	},
 	{
 		id: 'google',
 		name: 'Google',
 		usageUrl: 'https://aistudio.google.com/usage',
-		recommended: [ GEMINI_MODEL, 'gemini-3.8-flash' ],
-		canChat: ( model ) =>
-			/^gemini-(?:3\.[5-9]|[4-9]|\d{2,})/.test( model ) &&
-			! /image|audio|tts|embedding|live|transcribe|preview/.test( model ),
+		models: [
+			GEMINI_MODEL,
+			'gemini-4-neon',
+			'gemini-4-carbon',
+			'gemini-4-argon',
+			'gemini-3.5-flash-lite',
+		],
 		create: createGeminiPlatform,
 	},
 ];
-
-/**
- * A model from a provider's model list.
- */
-export type Model = { id: string; name: string };
-
-/**
- * Chooses the model of a provider: the first recommended model in its
- * list, or when they were all retired, the first other model in the list
- * that can chat, preferring the affordable ones.
- *
- * @param provider The provider.
- * @param models   The provider's models, or `null` when the list could not
- *                 be loaded.
- * @return The model ID.
- */
-export function chooseModel( provider: Provider, models: Model[] | null ): string {
-	if ( ! models ) {
-		return provider.recommended[ 0 ];
-	}
-	const ids = models.map( ( model ) => model.id );
-	return (
-		provider.recommended.find( ( model ) => ids.includes( model ) ) ??
-		ids.find(
-			( model ) => provider.canChat( model ) && ( provider.affordable?.( model ) ?? true )
-		) ??
-		ids.find( provider.canChat ) ??
-		provider.recommended[ 0 ]
-	);
-}
-
-/**
- * Loads a provider's models.
- *
- * @param  provider The provider ID.
- * @return The models; `null` when the provider could not list them, or
- *         `false` when the provider has no API key.
- * @throws {Error} When the request did not reach the plugin, so it is not known
- *                 whether the provider has a key.
- */
-async function loadModels( provider: string ): Promise< Model[] | null | false > {
-	// The route would answer `blocktune_no_api_key`, which the browser logs as
-	// an error, so a provider that had no key when the editor loaded is not asked.
-	if ( ! window.blocktune.providers.includes( provider ) ) {
-		return false;
-	}
-	try {
-		return await apiFetch< Model[] >( {
-			path: `/blocktune/v1/models?provider=${ provider }`,
-		} );
-	} catch ( error ) {
-		// The route answers this when the provider has no key in Connectors.
-		const code = ( error as { code?: unknown } )?.code;
-		if ( code === 'blocktune_no_api_key' ) {
-			return false;
-		}
-		// The plugin's other errors mean the provider has a key but did not answer.
-		if ( typeof code === 'string' && code.startsWith( 'blocktune_' ) ) {
-			return null;
-		}
-		throw error;
-	}
-}
 
 /**
  * A provider and model the user chose to answer with, instead of the ones
@@ -166,12 +87,18 @@ export type ProviderOption = {
 	id: string;
 	name: string;
 	usageUrl: string;
-	/**
-	 * The models, recommended ones first. When the provider could not list
-	 * its models, only the recommended ones.
-	 */
 	models: string[];
 };
+
+/**
+ * Whether a provider had an API key when the editor loaded.
+ *
+ * @param provider The provider ID.
+ * @return Whether it has a key.
+ */
+function isConnected( provider: string ): boolean {
+	return window.blocktune.providers.includes( provider );
+}
 
 /**
  * Lists the providers that have an API key, in the order they are chosen
@@ -179,63 +106,62 @@ export type ProviderOption = {
  *
  * @return The providers.
  */
-export async function listProviderOptions(): Promise< ProviderOption[] > {
-	const options = await Promise.all(
-		PROVIDERS.map( async ( provider ): Promise< ProviderOption | null > => {
-			const models = await loadModels( provider.id );
-			if ( models === false ) {
-				return null;
-			}
-			const ids = models ? models.map( ( model ) => model.id ) : provider.recommended;
-			const recommended = provider.recommended.filter( ( model ) => ids.includes( model ) );
-			const others = ids.filter(
-				( model ) => provider.canChat( model ) && ! recommended.includes( model )
-			);
-			return {
-				id: provider.id,
-				name: provider.name,
-				usageUrl: provider.usageUrl,
-				models: [ ...recommended, ...others ],
-			};
-		} )
+export function listProviderOptions(): ProviderOption[] {
+	return PROVIDERS.filter( ( provider ) => isConnected( provider.id ) ).map(
+		( { id, name, usageUrl, models } ) => ( { id, name, usageUrl, models } )
 	);
-	return options.filter( ( option ) => option !== null );
+}
+
+/**
+ * Whether the model the user chose is no longer one the user can choose,
+ * because an update of the plugin took it out of the provider's models.
+ *
+ * @param choice The provider and model the user chose, if any.
+ * @return Whether the model can no longer be used.
+ */
+export function isUnavailableChoice( choice?: ModelChoice | null ): boolean {
+	const chosen = choice && PROVIDERS.find( ( provider ) => provider.id === choice.provider );
+	return !! chosen && isConnected( chosen.id ) && ! chosen.models.includes( choice!.model );
 }
 
 /**
  * Chooses how the assistant answers. The provider and model the user chose
  * come first, while the provider has an API key. When the model is no longer
- * in the provider's list, `chooseModel()` picks another one.
+ * one the user can choose, no other model is used in its place: the user is
+ * asked to choose another one.
  *
  * Otherwise, the answer comes from the first provider in `PROVIDERS` that has
- * an API key, with its model from `chooseModel()`. Without any of them, the
- * answer comes through the AI Client, which is given the same order to choose
- * from.
+ * an API key, with its first model. Without any of them, the answer comes
+ * through the AI Client, which is given the same models to choose from.
  *
- * @param choice The provider and model the user chose, if any.
+ * @param  choice The provider and model the user chose, if any.
  * @return The connection.
+ * @throws {Error} When the model the user chose can no longer be used.
  */
 export async function selectPlatform( choice?: ModelChoice | null ): Promise< AiPlatform > {
-	const chosen = choice && PROVIDERS.find( ( provider ) => provider.id === choice.provider );
-	if ( chosen ) {
-		const models = await loadModels( chosen.id );
-		if ( models !== false ) {
-			const model =
-				! models || models.some( ( { id } ) => id === choice!.model )
-					? choice!.model
-					: chooseModel( chosen, models );
-			return chosen.create( model );
-		}
+	if ( isUnavailableChoice( choice ) ) {
+		throw new Error(
+			sprintf(
+				/* translators: %s: The model ID. */
+				__(
+					'The model %s is no longer available. Choose another model in the Chat settings.',
+					'blocktune'
+				),
+				choice!.model
+			)
+		);
 	}
-	for ( const provider of PROVIDERS ) {
-		const models = await loadModels( provider.id );
-		if ( models !== false ) {
-			return provider.create( chooseModel( provider, models ) );
-		}
+	const chosen = choice && PROVIDERS.find( ( provider ) => provider.id === choice.provider );
+	if ( chosen && isConnected( chosen.id ) ) {
+		return chosen.create( choice!.model );
+	}
+	const provider = PROVIDERS.find( ( { id } ) => isConnected( id ) );
+	if ( provider ) {
+		return provider.create( provider.models[ 0 ] );
 	}
 	return createFallbackPlatform(
-		PROVIDERS.flatMap( ( provider ) =>
-			provider.recommended.map( ( model ): [ string, string ] => [ provider.id, model ] )
+		PROVIDERS.flatMap( ( { id, models } ) =>
+			models.map( ( model ): [ string, string ] => [ id, model ] )
 		)
 	);
 }

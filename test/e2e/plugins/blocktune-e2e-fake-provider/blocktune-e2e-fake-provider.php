@@ -82,23 +82,6 @@ add_action( 'rest_api_init', 'blocktune_e2e_register_routes' );
  * @return false|array
  */
 function blocktune_e2e_answer( $response, $args, $url ) {
-	if ( str_starts_with( $url, 'https://api.anthropic.com/v1/models' ) ) {
-		return blocktune_e2e_response(
-			200,
-			'application/json',
-			wp_json_encode(
-				array(
-					'data' => array(
-						array(
-							'id'           => 'claude-sonnet-5-5',
-							'display_name' => 'Claude Sonnet 5.5',
-						),
-					),
-				)
-			)
-		);
-	}
-
 	if ( 'https://api.anthropic.com/v1/messages' !== $url ) {
 		return $response;
 	}

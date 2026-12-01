@@ -20,7 +20,7 @@ class Providers {
 	/**
 	 * Where each provider's requests go, and the headers that carry the key
 	 *
-	 * `url` takes chat requests, and `models` lists the provider's models.
+	 * `url` takes chat requests.
 	 * `key_prefix` goes before the key in its header, such as `Bearer `.
 	 * A provider with `stream_url` takes streamed requests there instead of
 	 * with `stream` in the body. `{model}` in either address is replaced with
@@ -37,7 +37,6 @@ class Providers {
 	const LIST = array(
 		'anthropic' => array(
 			'url'        => 'https://api.anthropic.com/v1/messages',
-			'models'     => 'https://api.anthropic.com/v1/models?limit=1000',
 			'headers'    => array(
 				'anthropic-version' => '2023-06-01',
 			),
@@ -55,7 +54,6 @@ class Providers {
 		),
 		'openai'    => array(
 			'url'        => 'https://api.openai.com/v1/responses',
-			'models'     => 'https://api.openai.com/v1/models',
 			'headers'    => array(),
 			'key'        => 'authorization',
 			'key_prefix' => 'Bearer ',
@@ -82,7 +80,6 @@ class Providers {
 		'google'    => array(
 			'url'        => 'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent',
 			'stream_url' => 'https://generativelanguage.googleapis.com/v1beta/models/{model}:streamGenerateContent?alt=sse',
-			'models'     => 'https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000',
 			'headers'    => array(),
 			'key'        => 'x-goog-api-key',
 			'body'       => array(
