@@ -12,14 +12,10 @@ import { EDIT_TOOL, describeApplied, readErrorMessage, runToolLoop } from '../to
 import { connectionLost, requestAnswer, type AnswerEvent } from '../stream/transport';
 
 /**
- * The model that answers when no other model is chosen.
- */
-export const OPENAI_MODEL = 'gpt-6.2-sol';
-
-/**
- * How hard the model reasons on an answer. Editing blocks does not need the
- * provider's default of `medium`, and a lower effort answers faster and
- * costs less. It is only sent to `OPENAI_MODEL`, because the efforts other
+ * How hard the model reasons on an answer. Editing blocks does not need
+ * the provider's default of `medium`, and a lower effort answers faster
+ * and costs less. It is tuned for the first recommended model of the
+ * provider in `select.ts`, and only sent to it, because the efforts other
  * models take differ, and a model rejects one it does not take.
  */
 export const OPENAI_EFFORT = 'low';
@@ -94,14 +90,20 @@ export function toOpenAiInput( messages: AiMessage[] ): OpenAiItem[] {
  *
  * Nothing is stored at OpenAI, so the reasoning comes back encrypted, to be
  * sent again while the model goes on with the same answer. The effort is only
- * set for `OPENAI_MODEL`.
+ * set when `tuned` is true.
  *
  * @param system The system prompt.
  * @param input  The input items.
  * @param model  The model that answers.
+ * @param tuned  Whether to send the effort tuned for the model.
  * @return The request body.
  */
-export function buildOpenAiBody( system: string, input: OpenAiItem[], model = OPENAI_MODEL ) {
+export function buildOpenAiBody(
+	system: string,
+	input: OpenAiItem[],
+	model: string,
+	tuned = false
+) {
 	return {
 		model,
 		instructions: system,
@@ -109,7 +111,7 @@ export function buildOpenAiBody( system: string, input: OpenAiItem[], model = OP
 		input,
 		store: false,
 		include: [ 'reasoning.encrypted_content' ],
-		...( model === OPENAI_MODEL && { reasoning: { effort: OPENAI_EFFORT } } ),
+		...( tuned && { reasoning: { effort: OPENAI_EFFORT } } ),
 	};
 }
 
@@ -245,9 +247,10 @@ export function toOpenAiEvents( answer: any ): AnswerEvent[] {
  * the site's API key on the server.
  *
  * @param model The model that answers.
+ * @param tuned Whether to send the effort tuned for the model.
  * @return The connection.
  */
-export function createOpenAiPlatform( model = OPENAI_MODEL ): AiPlatform {
+export function createOpenAiPlatform( model: string, tuned = false ): AiPlatform {
 	return {
 		chat( { system, messages, onEvent, read, signal } ) {
 			const input = toOpenAiInput( messages );
@@ -257,7 +260,7 @@ export function createOpenAiPlatform( model = OPENAI_MODEL ): AiPlatform {
 						readOpenAiStream(
 							requestAnswer( {
 								provider: 'openai',
-								body: buildOpenAiBody( system, input, model ),
+								body: buildOpenAiBody( system, input, model, tuned ),
 								signal,
 								readError: readErrorMessage,
 								toEvents: toOpenAiEvents,

@@ -39,7 +39,8 @@ import type { Usage } from './usage';
 import theme from './theme.json';
 
 /**
- * The model every case runs with, so results can be compared.
+ * The model every case runs with, so results can be compared. It is the
+ * first recommended Anthropic model, so the effort tuned for it is sent.
  */
 export const MODEL = 'claude-sonnet-5-5';
 
@@ -428,7 +429,7 @@ export async function runCase(
 	const blocks = loadCase( evalCase );
 	const existingHtml = collectHtml( blocks );
 	const relay = setUpRelay( apiKey );
-	const platform = createAnthropicPlatform( model );
+	const platform = createAnthropicPlatform( model, model === MODEL );
 
 	const started = Date.now();
 	let conversation = createConversation();

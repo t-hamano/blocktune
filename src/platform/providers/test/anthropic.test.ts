@@ -14,7 +14,6 @@ import apiFetch from '@wordpress/api-fetch';
 import type { AiStreamEvent } from '../..';
 import {
 	ANTHROPIC_EFFORT,
-	ANTHROPIC_MODEL,
 	buildAnthropicBody,
 	createAnthropicPlatform,
 	readAnthropicStream,
@@ -48,8 +47,8 @@ const EDIT = {
 describe( 'buildAnthropicBody', () => {
 	it( 'sends the system prompt, the edit tool, and the messages', () => {
 		const messages = toAnthropicMessages( [ { role: 'user', text: 'Hi' } ] );
-		expect( buildAnthropicBody( 'Be brief.', messages ) ).toEqual( {
-			model: ANTHROPIC_MODEL,
+		expect( buildAnthropicBody( 'Be brief.', messages, 'claude-sonnet-5-5', true ) ).toEqual( {
+			model: 'claude-sonnet-5-5',
 			cache_control: { type: 'ephemeral' },
 			system: [ { type: 'text', text: 'Be brief.', cache_control: { type: 'ephemeral' } } ],
 			tools: [ EDIT_TOOL, ...READ_TOOLS ],
@@ -322,7 +321,7 @@ describe( 'createAnthropicPlatform', () => {
 			event.type === 'edit' ? { status: 'applied' as const } : undefined
 		);
 
-		await createAnthropicPlatform().chat( {
+		await createAnthropicPlatform( 'claude-sonnet-5-5' ).chat( {
 			system: 'System',
 			messages: [ { role: 'user', text: 'Rewrite this' } ],
 			onEvent,
@@ -358,7 +357,7 @@ describe( 'createAnthropicPlatform', () => {
 			event.type === 'edit' ? { status: 'applied' as const } : undefined
 		);
 
-		await createAnthropicPlatform().chat( {
+		await createAnthropicPlatform( 'claude-sonnet-5-5' ).chat( {
 			system: 'System',
 			messages: [ { role: 'user', text: 'Rewrite this' } ],
 			onEvent,
@@ -385,7 +384,7 @@ describe( 'createAnthropicPlatform', () => {
 				event.type === 'edit' ? result : undefined
 			);
 
-			await createAnthropicPlatform().chat( {
+			await createAnthropicPlatform( 'claude-sonnet-5-5' ).chat( {
 				system: 'System',
 				messages: [ { role: 'user', text: 'Rewrite this' } ],
 				onEvent,
@@ -403,7 +402,7 @@ describe( 'createAnthropicPlatform', () => {
 		const onEvent = vi.fn();
 		const readBlocks = vi.fn( () => ( { status: 'done' as const, content: '<p>Two</p>' } ) );
 
-		await createAnthropicPlatform().chat( {
+		await createAnthropicPlatform( 'claude-sonnet-5-5' ).chat( {
 			system: 'System',
 			messages: [ { role: 'user', text: 'Rewrite b2' } ],
 			onEvent,
@@ -426,7 +425,7 @@ describe( 'createAnthropicPlatform', () => {
 		const onEvent = vi.fn();
 
 		await expect(
-			createAnthropicPlatform().chat( {
+			createAnthropicPlatform( 'claude-sonnet-5-5' ).chat( {
 				system: 'System',
 				messages: [ { role: 'user', text: 'Rewrite this' } ],
 				onEvent,
@@ -444,7 +443,7 @@ describe( 'createAnthropicPlatform', () => {
 		const bodies = respond( ...Array.from( { length: 11 }, () => readCall ), text );
 
 		await expect(
-			createAnthropicPlatform().chat( {
+			createAnthropicPlatform( 'claude-sonnet-5-5' ).chat( {
 				system: 'System',
 				messages: [ { role: 'user', text: 'Rewrite b2' } ],
 				onEvent: vi.fn(),
@@ -467,7 +466,7 @@ describe( 'createAnthropicPlatform', () => {
 			event.type === 'edit' ? { status: 'applied' as const, refs: [ 'b7' ] } : undefined
 		);
 
-		await createAnthropicPlatform().chat( {
+		await createAnthropicPlatform( 'claude-sonnet-5-5' ).chat( {
 			system: 'System',
 			messages: [ { role: 'user', text: 'Rewrite this' } ],
 			onEvent,
@@ -488,7 +487,7 @@ describe( 'createAnthropicPlatform', () => {
 		const bodies = respond( toolCall( '{"action":"replace_block","markup":"x"}' ), text );
 		const onEvent = vi.fn();
 
-		await createAnthropicPlatform().chat( {
+		await createAnthropicPlatform( 'claude-sonnet-5-5' ).chat( {
 			system: 'System',
 			messages: [ { role: 'user', text: 'Rewrite this' } ],
 			onEvent,

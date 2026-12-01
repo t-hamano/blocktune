@@ -12,15 +12,11 @@ import { EDIT_TOOL, describeApplied, readErrorMessage, runToolLoop } from '../to
 import { connectionLost, requestAnswer, type AnswerEvent } from '../stream/transport';
 
 /**
- * The model that answers when no other model is chosen.
- */
-export const ANTHROPIC_MODEL = 'claude-sonnet-5-5';
-
-/**
  * How hard the model works on an answer. Editing blocks does not need the
- * provider's default of `high`, and a lower effort answers faster and costs
- * less. It is only sent to `ANTHROPIC_MODEL`, because the efforts other
- * models take differ, and a model rejects one it does not take.
+ * provider's default of `high`, and a lower effort answers faster and
+ * costs less. It is tuned for the first recommended model of the provider
+ * in `select.ts`, and only sent to it, because the efforts other models
+ * take differ, and a model rejects one it does not take.
  */
 export const ANTHROPIC_EFFORT = 'medium';
 
@@ -90,7 +86,7 @@ const CACHE_CONTROL = { type: 'ephemeral' } as const;
  * Builds the body of a request to Anthropic's Messages API.
  *
  * The relay sets the token limit of the answer, so the body leaves it out.
- * The effort is only set for `ANTHROPIC_MODEL`.
+ * The effort is only set when `tuned` is true.
  *
  * The prompt is cached at two points. The marker on the system prompt
  * caches the tool and the system prompt, which stay the same in every
@@ -101,12 +97,14 @@ const CACHE_CONTROL = { type: 'ephemeral' } as const;
  * @param system   The system prompt.
  * @param messages The messages.
  * @param model    The model that answers.
+ * @param tuned    Whether to send the effort tuned for the model.
  * @return The request body.
  */
 export function buildAnthropicBody(
 	system: string,
 	messages: AnthropicMessage[],
-	model = ANTHROPIC_MODEL
+	model: string,
+	tuned = false
 ) {
 	return {
 		model,
@@ -114,7 +112,7 @@ export function buildAnthropicBody(
 		system: [ { type: 'text', text: system, cache_control: CACHE_CONTROL } ],
 		tools: [ EDIT_TOOL, ...READ_TOOLS ],
 		messages,
-		...( model === ANTHROPIC_MODEL && { output_config: { effort: ANTHROPIC_EFFORT } } ),
+		...( tuned && { output_config: { effort: ANTHROPIC_EFFORT } } ),
 	};
 }
 
@@ -303,9 +301,10 @@ const INVALID_EDIT = `Call ${ EDIT_TOOL.name } with "action" set to one of ${ ED
  * adds the site's API key on the server.
  *
  * @param model The model that answers.
+ * @param tuned Whether to send the effort tuned for the model.
  * @return The connection.
  */
-export function createAnthropicPlatform( model = ANTHROPIC_MODEL ): AiPlatform {
+export function createAnthropicPlatform( model: string, tuned = false ): AiPlatform {
 	return {
 		chat( { system, messages, onEvent, read, signal } ) {
 			const conversation = toAnthropicMessages( messages );
@@ -315,7 +314,7 @@ export function createAnthropicPlatform( model = ANTHROPIC_MODEL ): AiPlatform {
 						readAnthropicStream(
 							requestAnswer( {
 								provider: 'anthropic',
-								body: buildAnthropicBody( system, conversation, model ),
+								body: buildAnthropicBody( system, conversation, model, tuned ),
 								signal,
 								readError: readErrorMessage,
 								toEvents: toAnthropicEvents,
