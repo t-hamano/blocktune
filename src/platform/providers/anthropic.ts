@@ -17,8 +17,6 @@ import { connectionLost, requestAnswer, type AnswerEvent } from '../stream/trans
  * models that are released, not previews, and not scheduled to shut down.
  */
 export const ANTHROPIC_MODELS: AiModel[] = [
-	// How hard the model works on an answer. Editing blocks does not need the provider's default
-	// of `high`, and a lower effort answers faster and costs less.
 	{ id: 'claude-sonnet-5-5', isDefault: true, effort: 'medium' },
 	{ id: 'claude-opus-5-5' },
 	{ id: 'claude-haiku-5-5' },

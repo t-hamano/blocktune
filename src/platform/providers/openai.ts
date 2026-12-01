@@ -17,8 +17,6 @@ import { connectionLost, requestAnswer, type AnswerEvent } from '../stream/trans
  * models that are released, not previews, and not scheduled to shut down.
  */
 export const OPENAI_MODELS: AiModel[] = [
-	// How hard the model reasons on an answer. Editing blocks does not need the provider's
-	// default of `medium`, and a lower effort answers faster and costs less.
 	{ id: 'gpt-6.2-sol', isDefault: true, effort: 'low' },
 	{ id: 'gpt-6.2-astra' },
 	{ id: 'gpt-6.1-terra' },

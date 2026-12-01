@@ -17,8 +17,6 @@ import { connectionLost, requestAnswer, type AnswerEvent } from '../stream/trans
  * models that are released, not previews, and not scheduled to shut down.
  */
 export const GEMINI_MODELS: AiModel[] = [
-	// How much the model thinks on an answer. Editing blocks does not need the provider's
-	// default of `high`, and a lower level answers faster and costs less.
 	{ id: 'gemini-4-hydrogen', isDefault: true, effort: 'low' },
 	{ id: 'gemini-4-neon' },
 	{ id: 'gemini-4-carbon' },
