@@ -17,10 +17,14 @@ import { connectionLost, requestAnswer, type AnswerEvent } from '../stream/trans
  * models that are released, not previews, and not scheduled to shut down.
  */
 export const ANTHROPIC_MODELS: AiModel[] = [
-	{ id: 'claude-sonnet-5-5', isDefault: true, effort: 'medium' },
-	{ id: 'claude-opus-5-5' },
-	{ id: 'claude-haiku-5-5' },
-	{ id: 'claude-fable-5-2' },
+	// Default: high.
+	{ id: 'claude-sonnet-5-5', isDefault: true, effort: 'low' },
+	// Default: medium.
+	{ id: 'claude-opus-5-5', effort: 'low' },
+	// Default: medium.
+	{ id: 'claude-haiku-5-5', effort: 'low' },
+	// Default: high.
+	{ id: 'claude-fable-5-2', effort: 'low' },
 ];
 
 /**

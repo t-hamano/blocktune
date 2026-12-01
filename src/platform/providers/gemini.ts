@@ -17,10 +17,14 @@ import { connectionLost, requestAnswer, type AnswerEvent } from '../stream/trans
  * models that are released, not previews, and not scheduled to shut down.
  */
 export const GEMINI_MODELS: AiModel[] = [
+	// Default: high.
 	{ id: 'gemini-4-hydrogen', isDefault: true, effort: 'low' },
-	{ id: 'gemini-4-neon' },
-	{ id: 'gemini-4-carbon' },
-	{ id: 'gemini-4-argon' },
+	// Default: high.
+	{ id: 'gemini-4-neon', effort: 'low' },
+	// Default: medium.
+	{ id: 'gemini-4-carbon', effort: 'low' },
+	// Default: medium.
+	{ id: 'gemini-4-argon', effort: 'low' },
 	{ id: 'gemini-3.5-flash-lite' },
 ];
 

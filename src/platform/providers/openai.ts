@@ -17,10 +17,14 @@ import { connectionLost, requestAnswer, type AnswerEvent } from '../stream/trans
  * models that are released, not previews, and not scheduled to shut down.
  */
 export const OPENAI_MODELS: AiModel[] = [
+	// Default: not documented.
 	{ id: 'gpt-6.2-sol', isDefault: true, effort: 'low' },
-	{ id: 'gpt-6.2-astra' },
-	{ id: 'gpt-6.1-terra' },
-	{ id: 'gpt-6-luna' },
+	// Default: not documented.
+	{ id: 'gpt-6.2-astra', effort: 'low' },
+	// Default: medium.
+	{ id: 'gpt-6.1-terra', effort: 'low' },
+	// Default: medium.
+	{ id: 'gpt-6-luna', effort: 'low' },
 ];
 
 /**

@@ -73,7 +73,7 @@ describe( 'buildOpenAiBody', () => {
 		} );
 	} );
 
-	it( 'leaves the effort out for other models', () => {
+	it( 'leaves the effort out for models without one', () => {
 		const body = buildOpenAiBody( 'Be brief.', [], 'gpt-6-sol' );
 		expect( body ).not.toHaveProperty( 'reasoning' );
 	} );

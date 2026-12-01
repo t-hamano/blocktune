@@ -53,11 +53,11 @@ describe( 'buildAnthropicBody', () => {
 			system: [ { type: 'text', text: 'Be brief.', cache_control: { type: 'ephemeral' } } ],
 			tools: [ EDIT_TOOL, ...READ_TOOLS ],
 			messages,
-			output_config: { effort: 'medium' },
+			output_config: { effort: 'low' },
 		} );
 	} );
 
-	it( 'leaves the effort out for other models', () => {
+	it( 'leaves the effort out for models without one', () => {
 		const body = buildAnthropicBody( 'Be brief.', [], 'claude-sonnet-5' );
 		expect( body ).not.toHaveProperty( 'output_config' );
 	} );
