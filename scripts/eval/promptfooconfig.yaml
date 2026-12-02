@@ -234,3 +234,23 @@ tests:
               <!-- /wp:html -->
           count: { '<!-- wp:html': 1 }
           absent: [You can stop the emails at any time]
+
+  - description: Color selected text
+    vars:
+      request: Make this text the Accent 1 color.
+      document: file://documents/short-article.html
+      select:
+        block: [1]
+        text: three months
+    assert:
+      - type: javascript
+        value: file://assertions.mjs:edited
+        metric: edited
+      - type: javascript
+        value: file://assertions.mjs:expected
+        metric: expected
+        config:
+          # Only the selected text has the color, as the editor's Highlight
+          # button saves it, not the whole paragraph.
+          text: [has-inline-color has-accent-1-color, three months</mark>, Last spring]
+          absent: ['"textColor"']

@@ -65,7 +65,7 @@ The editor rebuilds each block from its attributes and compares the result with 
 
 - Keep the block's own class, such as `wp-block-group` or `wp-block-heading`, as the block saves it. Do not add it to blocks that do not save one, such as a paragraph.
 - Custom classes go in `className` and on the wrapper. Block styles are classes like `is-style-outline` in `className`.
-- Write styles only through the `style` attribute. A `style` in the HTML that no attribute explains is rejected.
+- Write the block's styles only through the `style` attribute. A `style` on the block's wrapper that no attribute explains is rejected. Inline text has its own styles: see [Text inside blocks](#text-inside-blocks).
 
 ## Presets first
 
@@ -137,9 +137,20 @@ Some blocks are only valid inside a certain parent, and some parents only take c
 
 ## Text inside blocks
 
-- Text in a block is inline HTML. Use `<strong>`, `<em>`, `<a href="…">`, `<code>`, `<s>`, `<sub>`, `<sup>`, and `<br>`, not `<b>`, `<i>`, `<span style>`, or `<div>`.
+- Text in a block is inline HTML. Use `<strong>`, `<em>`, `<a href="…">`, `<code>`, `<s>`, `<sub>`, `<sup>`, `<kbd>` (keyboard input), and `<br>`, not `<b>`, `<i>`, `<u>`, or `<div>`.
+- Color part of the text with `<mark>`, as the editor's Highlight button saves it, not with the block's `textColor` or `style`. Use these classes and styles exactly:
+    - A text color from the palette: `<mark style="background-color:rgba(0, 0, 0, 0)" class="has-inline-color has-<slug>-color">`.
+    - A text color that is not in the palette: add it to the style, as in `style="background-color:rgba(0, 0, 0, 0);color:#1e73be"`, with only `has-inline-color` as the class.
+    - A background color: replace `rgba(0, 0, 0, 0)` with the color's value, also for a color from the palette, as in `style="background-color:#fbfaf3"`.
+- Underline text with `<span style="text-decoration: underline;">`. Do not use `<span style>` for anything else.
 - Escape `&`, `<`, and `>` in text as `&amp;`, `&lt;`, and `&gt;`.
 - A new paragraph is a new `core/paragraph` block, not `<br><br>`. A heading is a `core/heading` block, not bold text.
+
+```html
+<!-- wp:paragraph -->
+<p>Press <kbd>Ctrl</kbd>+<kbd>S</kbd> to save. <mark style="background-color:rgba(0, 0, 0, 0)" class="has-inline-color has-accent-1-color">Palette color</mark>, <mark style="background-color:rgba(0, 0, 0, 0);color:#1e73be" class="has-inline-color">custom color</mark>, <mark style="background-color:#fbfaf3" class="has-inline-color">background</mark>, and <span style="text-decoration: underline;">underline</span>.</p>
+<!-- /wp:paragraph -->
+```
 
 ## Media
 
