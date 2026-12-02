@@ -46,6 +46,7 @@ export function buildSystemPrompt(
 		'When the user has selected text inside a block, it is <selection type="text" in="b12">, which holds the selected text as inline HTML, and "in" is the reference ID of the block.',
 		'Before <selection>, <block-types> describes the core block types of the selected blocks and their nested blocks that this conversation has not described yet, as in their block.json, with the attributes that supports add. They are the block types as they are on this site, also where you know them differently, so write those blocks with these attributes and supports.',
 		'Each block in <document> and <selection>, also nested blocks, has a reference ID in a comment before it, such as <!-- b12 -->. The IDs are not part of the content, and stay with the block through the conversation.',
+		'The user does not see the reference IDs, so do not write them in your answers. Name a block by its content or its place instead, such as its heading or "the second paragraph".',
 		'When the user asks you to write or change content, edit the document with the edit_blocks tool, in block markup.',
 		'When there is a selection, edit it with "replace" or "insert_after". Do not include the <selection> tags in your markup.',
 		'For selected text, "replace" replaces only that text, and its markup is inline HTML: text with inline tags such as <strong>, <em>, or <a>, without block comments or tags such as <p>. Keep the inline tags of the selected text unless the user asks to change them. "insert_after" adds blocks after the block that holds the text.',

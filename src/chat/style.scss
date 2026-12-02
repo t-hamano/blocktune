@@ -160,6 +160,16 @@
 	}
 }
 
+// A block named in the answer is a button that looks like a link in the
+// text.
+.blocktune-chat__block-link {
+	padding: 0;
+	border: 0;
+	background: none;
+	font: inherit;
+	cursor: pointer;
+}
+
 .blocktune-chat__composer {
 	flex: 0 0 auto;
 	padding: var(--wpds-dimension-padding-lg);
