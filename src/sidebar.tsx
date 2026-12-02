@@ -29,6 +29,25 @@ const ai = createAutoPlatform(
 
 const { isAiSupported, hasApiKey, connectorsUrl } = window.blocktune;
 
+// Post types whose title is not shown with their content, so the title is
+// not sent to the AI.
+const POST_TYPES_WITHOUT_TITLE = [ 'wp_template', 'wp_template_part', 'wp_block', 'wp_navigation' ];
+
+/**
+ * Returns the title of the post being edited, or `undefined` when its title
+ * is not shown with its content, such as for a template.
+ *
+ * @return The title.
+ */
+function getPostTitle(): string | undefined {
+	const { getCurrentPostType, getEditedPostAttribute } = selectStore( editorStore );
+	if ( POST_TYPES_WITHOUT_TITLE.includes( getCurrentPostType() ?? '' ) ) {
+		return undefined;
+	}
+	const title: unknown = getEditedPostAttribute( 'title' );
+	return typeof title === 'string' ? title : undefined;
+}
+
 // The assistant can be used only when the site allows AI and has an API key.
 const isUsable = isAiSupported && hasApiKey;
 
@@ -85,7 +104,7 @@ export default function Sidebar() {
 		};
 	}, [] );
 	const createTarget = useCallback( () => createSelectionTarget( documentRoot ), [ documentRoot ] );
-	const chat = useAiChat( { ai, createTarget } );
+	const chat = useAiChat( { ai, createTarget, getTitle: getPostTitle } );
 	const { stopAnswer, startNewConversation } = chat;
 
 	// The conversation is about the blocks, so it ends when the user

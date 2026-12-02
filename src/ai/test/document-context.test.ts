@@ -246,6 +246,42 @@ describe( 'buildMessageContext', () => {
 		).toBe( '<selection>\nTwo.\n</selection>' );
 	} );
 
+	it( 'sends the title of the post first', () => {
+		expect( buildMessageContext( { ...context, title: 'About Me' }, null ) ).toBe(
+			'<title>About Me</title>\n\n<document>\nOne.\n\nTwo.\n</document>\n\n<selection>\nTwo.\n</selection>'
+		);
+	} );
+
+	it( 'sends the title only when it differs from the title sent last', () => {
+		const earlier = ( title: string ) => [
+			{
+				role: 'user' as const,
+				text: `<title>${ title }</title>\n\n<selection>\nTwo.\n</selection>\n\nShorten it.`,
+			},
+			{ role: 'assistant' as const, text: 'I shortened it.' },
+			{ role: 'user' as const, text: '<selection>\nTwo.\n</selection>\n\nAnd again.' },
+			{ role: 'assistant' as const, text: 'I shortened it again.' },
+		];
+		const withTitle = { ...context, title: 'About Me' };
+
+		expect(
+			buildMessageContext( withTitle, seen( context.document ), earlier( 'About Me' ) )
+		).toBe( '<selection>\nTwo.\n</selection>' );
+		expect( buildMessageContext( withTitle, seen( context.document ), earlier( 'About' ) ) ).toBe(
+			'<title>About Me</title>\n\n<selection>\nTwo.\n</selection>'
+		);
+		// A title that was removed is sent as empty.
+		expect(
+			buildMessageContext( { ...context, title: '' }, seen( context.document ), earlier( 'About' ) )
+		).toBe( '<title></title>\n\n<selection>\nTwo.\n</selection>' );
+	} );
+
+	it( 'does not send an empty title the model has not seen', () => {
+		expect( buildMessageContext( { ...context, title: '' }, seen( context.document ) ) ).toBe(
+			'<selection>\nTwo.\n</selection>'
+		);
+	} );
+
 	it( 'says which block holds selected text', () => {
 		expect(
 			buildMessageContext( { ...context, selection: 'Tw', textIn: 'b2' }, seen( context.document ) )
