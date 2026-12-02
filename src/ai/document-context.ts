@@ -275,6 +275,45 @@ function formatBlockTypes( context: EditContext, messages: AiMessage[] ): string
 }
 
 /**
+ * Finds the `<title>` block at the start of a user's message.
+ */
+const TITLE = /^<title>([\s\S]*?)<\/title>(?:\n|$)/;
+
+/**
+ * Finds the title of the post that was sent last in the user's messages.
+ *
+ * @param messages The messages.
+ * @return The title, or an empty string when none was sent.
+ */
+function findLastTitle( messages: AiMessage[] ): string {
+	for ( let index = messages.length - 1; index >= 0; index-- ) {
+		const message = messages[ index ];
+		const match = message.role === 'user' ? message.text.match( TITLE ) : null;
+		if ( match ) {
+			return match[ 1 ];
+		}
+	}
+	return '';
+}
+
+/**
+ * Tells the model the title of the post when it differs from the title
+ * sent last in the conversation, so it does not repeat the title in the
+ * document.
+ *
+ * @param context  The selection and the document.
+ * @param messages The earlier messages of the conversation.
+ * @return The `<title>` block, or an empty string.
+ */
+function formatTitle( context: EditContext, messages: AiMessage[] ): string {
+	const { title } = context;
+	if ( title === undefined || title === findLastTitle( messages ) ) {
+		return '';
+	}
+	return `<title>${ title }</title>`;
+}
+
+/**
  * Builds what goes before the user's message to tell the model about the
  * document. The first message has the whole document. A later one has only
  * the blocks that differ from what the model knows, by the user's changes
@@ -283,7 +322,8 @@ function formatBlockTypes( context: EditContext, messages: AiMessage[] ): string
  * sent again when that is shorter, or when the changes cannot be told by
  * reference ID. A long document is sent as an outline instead of the whole
  * of it, and the model reads the blocks it needs with its read tools. The
- * block types of the selected blocks that the model was not told about
+ * title of the post comes first, when it differs from the title sent last.
+ * The block types of the selected blocks that the model was not told about
  * come next, and the selection comes last.
  *
  * @param context  The selection and the document now.
@@ -299,6 +339,10 @@ export function buildMessageContext(
 	messages: AiMessage[] = []
 ): string {
 	const parts: string[] = [];
+	const title = formatTitle( context, messages );
+	if ( title ) {
+		parts.push( title );
+	}
 	const { document } = context;
 	const changes = seen === null ? null : formatChanges( document, seen );
 	const whole = formatDocument( context );

@@ -81,7 +81,8 @@ Each case also records, as metrics, the input tokens read at full price (`inputT
 The cases are the `tests` in [promptfooconfig.yaml](promptfooconfig.yaml), and their documents are in [documents/](documents/). Each case has:
 
 - `request`, what the user writes, and `followUp`, optional, what they write after the first answer.
-- `document`, the post as block markup.
+- `document`, the post as block markup. It can be empty, as for a new post.
+- `title`, optional, the title of the post, sent the way the sidebar sends it. Without it, no title is sent, as for a template.
 - `select`, optional: `block` is the path of a block (`[ 2 ]` for the third top-level block, `[ 0, 1 ]` for the second inner block of the first), `to` ends a range of blocks, and `text` selects that text inside the block's content.
 - The `config` of its `expected` check: `blocks` the document must have, `text` its markup must have, and `absent` text it must no longer have, `order` text that must appear in that order, to check where an edit went, and `count` how many times its markup must have each text.
 

@@ -37,6 +37,11 @@ export type EditContext = {
 	 * Omitted when there are none, such as for a text range.
 	 */
 	blockTypes?: BlockDefinition[];
+	/**
+	 * The title of the post, which is not part of the document. Omitted
+	 * when the post has no title of its own, such as a template.
+	 */
+	title?: string;
 };
 
 /**

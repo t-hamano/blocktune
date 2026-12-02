@@ -234,3 +234,21 @@ tests:
               <!-- /wp:html -->
           count: { '<!-- wp:html': 1 }
           absent: [You can stop the emails at any time]
+
+  - description: Write on an empty page that has a title
+    vars:
+      request: Create an About Me page. I'm Taro, a freelance web designer in Tokyo. I love coffee and long bike rides.
+      title: About Me
+      document: ''
+    assert:
+      - type: javascript
+        value: file://assertions.mjs:edited
+        metric: edited
+      - type: javascript
+        value: file://assertions.mjs:expected
+        metric: expected
+        config:
+          # The page is written, without the title repeated as its heading.
+          blocks: [core/paragraph]
+          text: [Tokyo]
+          absent: ['>About Me</h']

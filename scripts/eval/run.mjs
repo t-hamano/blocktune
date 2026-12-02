@@ -30,7 +30,8 @@ console.log = console.info = console.debug = ( ...args ) => console.error( ...ar
 const input = process.stdin.isTTY ? '{}' : await new Response( process.stdin ).text();
 const { config = {}, vars = {} } = JSON.parse( input || '{}' );
 
-if ( ! vars.request || ! vars.document ) {
+// The document can be empty, as for a new post.
+if ( ! vars.request || typeof vars.document !== 'string' ) {
 	console.error( 'Run the evaluation with `npm run eval`. This script runs one of its cases.' );
 	process.exit( 1 );
 }
@@ -78,6 +79,7 @@ try {
 			request: vars.request,
 			followUp: vars.followUp,
 			document: vars.document,
+			title: vars.title,
 			select: vars.select,
 		},
 		{ apiKey, model: config.model }
