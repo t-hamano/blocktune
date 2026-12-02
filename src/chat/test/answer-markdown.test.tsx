@@ -3,16 +3,20 @@
 /**
  * External dependencies
  */
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 /**
  * WordPress dependencies
  */
+import { store as blockEditorStore } from '@wordpress/block-editor';
+import { createBlock, registerBlockType } from '@wordpress/blocks';
+import { dispatch, select } from '@wordpress/data';
 import { createRoot, flushSync } from '@wordpress/element';
 
 /**
  * Internal dependencies
  */
+import { getRef } from '../../editor/block-refs';
 import { AnswerMarkdown } from '../answer-markdown';
 
 describe( 'AnswerMarkdown', () => {
@@ -78,5 +82,84 @@ describe( 'AnswerMarkdown', () => {
 		const link = container.querySelector( 'a' );
 		expect( link?.getAttribute( 'href' ) ).toBe( 'https://wordpress.org/' );
 		expect( link?.getAttribute( 'target' ) ).toBe( '_blank' );
+	} );
+
+	describe( 'reference IDs of blocks', () => {
+		beforeAll( () => {
+			registerBlockType( 'test/text', {
+				apiVersion: 3,
+				title: 'Text',
+				category: 'text',
+				attributes: {},
+				edit: () => null,
+				save: () => null,
+			} );
+		} );
+
+		function setUp() {
+			const blocks = [ createBlock( 'test/text' ), createBlock( 'test/text' ) ];
+			dispatch( blockEditorStore ).resetBlocks( blocks );
+			dispatch( blockEditorStore ).clearSelectedBlock();
+			return blocks.map( ( block ) => ( {
+				clientId: block.clientId,
+				ref: getRef( block.clientId ),
+			} ) );
+		}
+
+		const label = ( ref: string ) => `Block ${ ref.slice( 1 ) }`;
+
+		it( 'shows the ID as a numbered block, and selects the block when clicked', () => {
+			const [ , second ] = setUp();
+			render( `See ${ second.ref }, the second one.` );
+
+			const button = container.querySelector( 'button' );
+			expect( button?.textContent ).toBe( label( second.ref ) );
+			expect( container.textContent ).toBe( `See ${ label( second.ref ) }, the second one.` );
+			flushSync( () => button?.click() );
+			expect( select( blockEditorStore ).getSelectedBlockClientId() ).toBe( second.clientId );
+		} );
+
+		it( 'shows each block of several IDs, also in code', () => {
+			const [ first, second ] = setUp();
+			render( `- ${ first.ref } and \`${ second.ref }\`\n- (${ first.ref })` );
+
+			expect(
+				[ ...container.querySelectorAll( 'button' ) ].map( ( button ) => button.textContent )
+			).toEqual( [ label( first.ref ), label( second.ref ), label( first.ref ) ] );
+			expect( container.querySelector( 'code' ) ).toBeNull();
+		} );
+
+		it( 'shows the numbered block without a button when the block is not in the editor', () => {
+			setUp();
+			// A block that is not in the editor, as after it was removed.
+			const ref = getRef( createBlock( 'test/text' ).clientId );
+			render( `${ ref } and \`${ ref }\`` );
+
+			expect( container.querySelector( 'button' ) ).toBeNull();
+			expect( container.textContent ).toBe( `${ label( ref ) } and ${ label( ref ) }` );
+		} );
+
+		it( 'shows an ID that no block had as written', () => {
+			setUp();
+			render( 'b99999 and `b99999`' );
+
+			expect( container.querySelector( 'button' ) ).toBeNull();
+			expect( container.textContent ).toBe( 'b99999 and b99999' );
+			expect( container.querySelector( 'code' )?.textContent ).toBe( 'b99999' );
+		} );
+
+		it( 'leaves IDs in code blocks, longer code, links, and words alone', () => {
+			const [ first ] = setUp();
+			render(
+				[
+					`\`\`\`\n${ first.ref }\n\`\`\``,
+					`\`${ first.ref } = 1\``,
+					`[${ first.ref }](https://example.com/)`,
+					`a${ first.ref } ${ first.ref }x`,
+				].join( '\n\n' )
+			);
+
+			expect( container.querySelector( 'button' ) ).toBeNull();
+		} );
 	} );
 } );

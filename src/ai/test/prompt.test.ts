@@ -49,6 +49,11 @@ describe( 'buildSystemPrompt', () => {
 		}
 	} );
 
+	it( 'tells the model to keep the reference IDs out of its answers', () => {
+		const prompt = buildSystemPrompt( '# Title\n' );
+		expect( prompt ).toContain( 'The user does not see the reference IDs' );
+	} );
+
 	it( 'explains that the content of template parts and synced patterns is edited on its own', () => {
 		const prompt = buildSystemPrompt( '# Title\n' );
 		expect( prompt ).toContain( 'core/template-part' );
