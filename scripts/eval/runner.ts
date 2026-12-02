@@ -68,6 +68,11 @@ export type EvalCase = {
 	 */
 	document: string;
 	/**
+	 * The title of the post, sent with the document as the sidebar sends
+	 * it. Without it, no title is sent, as for a template.
+	 */
+	title?: string;
+	/**
 	 * What is selected when the first message is sent. Without it, nothing
 	 * is. With `to`, the blocks from `block` to `to`, which share a parent.
 	 * With `text`, the first place of that text in the block's content. Later messages are sent with nothing selected.
@@ -292,16 +297,18 @@ function loadCase( evalCase: EvalCase ): Block[] {
  *
  * @param conversation The conversation so far.
  * @param request      What the user writes.
+ * @param title        The title of the post, or `undefined` to send none.
  * @param chat         Sends the request to the model.
  * @return The conversation with the answer, and what became of it.
  */
 async function sendMessage(
 	conversation: Conversation,
 	request: string,
+	title: string | undefined,
 	chat: ReturnType< typeof createAnthropicPlatform >[ 'chat' ]
 ): Promise< { conversation: Conversation; turn: TurnResult } > {
 	const target = createSelectionTarget();
-	const context = target.getContext();
+	const context = { ...target.getContext(), ...( title === undefined ? {} : { title } ) };
 	const earlier = toAiMessages( conversation.messages );
 	const messageContext = buildMessageContext(
 		context,
@@ -442,7 +449,7 @@ export async function runCase(
 		if ( turns.length ) {
 			dispatch( blockEditorStore ).clearSelectedBlock();
 		}
-		const sent = await sendMessage( conversation, request, platform.chat );
+		const sent = await sendMessage( conversation, request, evalCase.title, platform.chat );
 		conversation = sent.conversation;
 		turns.push( sent.turn );
 		if ( sent.turn.error ) {

@@ -17,9 +17,16 @@ describe( 'buildSystemPrompt', () => {
 
 	it( 'explains the context that comes with the messages', () => {
 		const prompt = buildSystemPrompt( '# Title\n' );
+		expect( prompt ).toContain( '<title>' );
 		expect( prompt ).toContain( '<document>' );
 		expect( prompt ).toContain( '<block-types>' );
 		expect( prompt ).toContain( '<selection>' );
+	} );
+
+	it( 'tells the model not to repeat the title in the document', () => {
+		const prompt = buildSystemPrompt( '# Title\n' );
+		expect( prompt ).toContain( 'it is not part of the document, and you cannot edit it' );
+		expect( prompt ).toContain( 'Do not repeat it as a heading' );
 	} );
 
 	it( 'covers editing with and without a selection', () => {

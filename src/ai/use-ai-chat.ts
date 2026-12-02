@@ -28,6 +28,11 @@ type UseAiChatArgs = {
 	 * Creates the edit target from the current selection, or returns `null` when the editor cannot provide one.
 	 */
 	createTarget: () => EditTarget | null;
+	/**
+	 * Returns the title of the post, or `undefined` when the post has no
+	 * title of its own, such as a template.
+	 */
+	getTitle?: () => string | undefined;
 };
 
 export type AiChat = {
@@ -89,9 +94,10 @@ function useFrameBufferedText( onCommit: ( text: string ) => void ) {
  * @param args              Arguments.
  * @param args.ai           The host's connection to the model.
  * @param args.createTarget Creates the edit target.
+ * @param args.getTitle     Returns the title of the post.
  * @return The conversation and the actions on it.
  */
-export function useAiChat( { ai, createTarget }: UseAiChatArgs ): AiChat {
+export function useAiChat( { ai, createTarget, getTitle }: UseAiChatArgs ): AiChat {
 	const [ conversation, updateConversation ] = useReducer(
 		conversationReducer,
 		undefined,
@@ -118,7 +124,10 @@ export function useAiChat( { ai, createTarget }: UseAiChatArgs ): AiChat {
 				return;
 			}
 			const target = createTarget();
-			const context = target?.getContext() ?? null;
+			const title = getTitle?.();
+			const context = target
+				? { ...target.getContext(), ...( title === undefined ? {} : { title } ) }
+				: null;
 			const earlier = toAiMessages( messagesRef.current );
 			const messageContext = context
 				? buildMessageContext( context, getLastSeenDocument( messagesRef.current ), earlier )
@@ -251,7 +260,7 @@ export function useAiChat( { ai, createTarget }: UseAiChatArgs ): AiChat {
 					}
 				} );
 		},
-		[ ai, createTarget, addTextToBuffer, commitBufferedText ]
+		[ ai, createTarget, getTitle, addTextToBuffer, commitBufferedText ]
 	);
 
 	const stopAnswer = useCallback( () => {
