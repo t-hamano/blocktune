@@ -161,12 +161,13 @@
 }
 
 // A block named in the answer is a button that looks like a link in the
-// text.
+// text, underlined as the browser underlines a link.
 .blocktune-chat__block-link {
 	padding: 0;
 	border: 0;
 	background: none;
 	font: inherit;
+	text-decoration-line: underline;
 	cursor: pointer;
 }
 

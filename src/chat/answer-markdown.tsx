@@ -8,8 +8,9 @@ import remarkGfm from 'remark-gfm';
 /**
  * WordPress dependencies
  */
-import { BlockTitle, store as blockEditorStore } from '@wordpress/block-editor';
+import { store as blockEditorStore } from '@wordpress/block-editor';
 import { useDispatch, useSelect } from '@wordpress/data';
+import { __, sprintf } from '@wordpress/i18n';
 import { Link, Text } from '@wordpress/ui';
 
 /**
@@ -21,13 +22,13 @@ import { BLOCK_REF_PROPERTY, remarkBlockRefs } from './remark-block-refs';
 const remarkPlugins = [ remarkGfm, remarkBlockRefs ];
 
 /**
- * Shows the block that a reference ID in the answer points at, by its
- * title as the List View shows it, as a button that selects the block.
- * Selecting the block scrolls the editor to it, and keeps the focus in the
- * chat.
+ * Shows a reference ID in the answer as "Block 12", with the number of the
+ * ID, so that each block the answer names reads differently. While the
+ * block is in the editor, it is a button that selects the block, which
+ * scrolls the editor to it and keeps the focus in the chat.
  *
- * When the block is not in the editor, such as after it was removed, the
- * ID is shown as it was written.
+ * An ID that no block ever had is shown as it was written, since it may be
+ * other text.
  *
  * @param props          Component props.
  * @param props.refId    The reference ID.
@@ -41,8 +42,16 @@ function BlockRefLink( { refId, children }: { refId: string; children: ReactNode
 	);
 	const { selectBlock } = useDispatch( blockEditorStore );
 
-	if ( ! clientId || ! exists ) {
+	if ( ! clientId ) {
 		return <>{ children }</>;
+	}
+	const label = sprintf(
+		/* translators: %d: The number that tells the block apart from the others in the AI's answer. */
+		__( 'Block %d', 'blocktune' ),
+		parseInt( refId.slice( 1 ), 10 )
+	);
+	if ( ! exists ) {
+		return <>{ label }</>;
 	}
 	return (
 		<Link
@@ -50,7 +59,7 @@ function BlockRefLink( { refId, children }: { refId: string; children: ReactNode
 			render={ <button type="button" /> }
 			onClick={ () => selectBlock( clientId, null ) }
 		>
-			<BlockTitle clientId={ clientId } context="list-view" maximumLength={ 30 } />
+			{ label }
 		</Link>
 	);
 }
@@ -77,7 +86,7 @@ const components: Components = {
 /**
  * Shows the text of an answer with its Markdown formatting, such as bold
  * text, lists, and code. A reference ID of a block written in the answer
- * shows the block's title instead, as a button that selects the block.
+ * shows as "Block 12", a button that selects the block.
  *
  * The Markdown becomes React elements, never HTML strings. HTML written in
  * the answer is not rendered, and links with unsafe URLs, such as

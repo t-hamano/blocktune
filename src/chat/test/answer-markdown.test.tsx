@@ -106,12 +106,15 @@ describe( 'AnswerMarkdown', () => {
 			} ) );
 		}
 
-		it( 'shows the block instead of the ID, and selects the block when clicked', () => {
+		const label = ( ref: string ) => `Block ${ ref.slice( 1 ) }`;
+
+		it( 'shows the ID as a numbered block, and selects the block when clicked', () => {
 			const [ , second ] = setUp();
 			render( `See ${ second.ref }, the second one.` );
 
 			const button = container.querySelector( 'button' );
-			expect( container.textContent ).toBe( 'See Text, the second one.' );
+			expect( button?.textContent ).toBe( label( second.ref ) );
+			expect( container.textContent ).toBe( `See ${ label( second.ref ) }, the second one.` );
 			flushSync( () => button?.click() );
 			expect( select( blockEditorStore ).getSelectedBlockClientId() ).toBe( second.clientId );
 		} );
@@ -120,19 +123,29 @@ describe( 'AnswerMarkdown', () => {
 			const [ first, second ] = setUp();
 			render( `- ${ first.ref } and \`${ second.ref }\`\n- (${ first.ref })` );
 
-			expect( container.querySelectorAll( 'button' ) ).toHaveLength( 3 );
+			expect(
+				[ ...container.querySelectorAll( 'button' ) ].map( ( button ) => button.textContent )
+			).toEqual( [ label( first.ref ), label( second.ref ), label( first.ref ) ] );
 			expect( container.querySelector( 'code' ) ).toBeNull();
 		} );
 
-		it( 'shows the ID as written when no block has it', () => {
+		it( 'shows the numbered block without a button when the block is not in the editor', () => {
 			setUp();
 			// A block that is not in the editor, as after it was removed.
 			const ref = getRef( createBlock( 'test/text' ).clientId );
-			render( `${ ref }, \`${ ref }\`, and b99999` );
+			render( `${ ref } and \`${ ref }\`` );
 
 			expect( container.querySelector( 'button' ) ).toBeNull();
-			expect( container.textContent ).toBe( `${ ref }, ${ ref }, and b99999` );
-			expect( container.querySelector( 'code' )?.textContent ).toBe( ref );
+			expect( container.textContent ).toBe( `${ label( ref ) } and ${ label( ref ) }` );
+		} );
+
+		it( 'shows an ID that no block had as written', () => {
+			setUp();
+			render( 'b99999 and `b99999`' );
+
+			expect( container.querySelector( 'button' ) ).toBeNull();
+			expect( container.textContent ).toBe( 'b99999 and b99999' );
+			expect( container.querySelector( 'code' )?.textContent ).toBe( 'b99999' );
 		} );
 
 		it( 'leaves IDs in code blocks, longer code, links, and words alone', () => {

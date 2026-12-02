@@ -19,8 +19,8 @@ export const BLOCK_REF_PROPERTY = 'dataBlocktuneRef';
  * Wraps a reference ID in a link, which shows the block instead of the ID.
  *
  * @param ref  The reference ID.
- * @param node The text or code that is the ID, shown when the block is
- *             not found.
+ * @param node The text or code that is the ID, shown when no block had
+ *             the ID.
  * @return The link.
  */
 function createRefLink( ref: string, node: Text | InlineCode ): Link {
