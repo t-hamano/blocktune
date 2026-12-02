@@ -65,7 +65,7 @@ The editor rebuilds each block from its attributes and compares the result with 
 
 - Keep the block's own class, such as `wp-block-group` or `wp-block-heading`, as the block saves it. Do not add it to blocks that do not save one, such as a paragraph.
 - Custom classes go in `className` and on the wrapper. Block styles are classes like `is-style-outline` in `className`.
-- Write styles only through the `style` attribute. A `style` in the HTML that no attribute explains is rejected.
+- Write the block's styles only through the `style` attribute. A `style` on the block's wrapper that no attribute explains is rejected. Inline text has its own styles: see [Text inside blocks](#text-inside-blocks).
 
 ## Presets first
 
@@ -75,7 +75,7 @@ The editor rebuilds each block from its attributes and compares the result with 
 
 ## Site information
 
-`<site-info>` lists the core blocks users can insert, without the `core/` prefix; the blocks from plugins, as in their `block.json`, with attributes that supports add, such as `className`, `style`, `textColor`, and `align`; the block styles of each block, for `className` as `is-style-<name>`; and the `theme.json` settings, merged from WordPress, the theme, and the user.
+`<site-info>` lists the core blocks users can insert, without the `core/` prefix; the blocks from plugins, as in their `block.json`, with attributes that supports add, such as `className`, `style`, `textColor`, and `align`; the block styles of each block, for `className` as `is-style-<name>`; the inline formats, with what they save; and the `theme.json` settings, merged from WordPress, the theme, and the user.
 
 - Each preset list has the presets that users can choose, from WordPress, the theme, and the user. Use each preset by its slug:
 
@@ -137,9 +137,19 @@ Some blocks are only valid inside a certain parent, and some parents only take c
 
 ## Text inside blocks
 
-- Text in a block is inline HTML. Use `<strong>`, `<em>`, `<a href="…">`, `<code>`, `<s>`, `<sub>`, `<sup>`, and `<br>`, not `<b>`, `<i>`, `<span style>`, or `<div>`.
+- Text in a block is inline HTML: text, the inline formats in `<site-info>`, and `<br>`. Use only those formats, not `<b>`, `<i>`, `<div>`, or other HTML.
+- A format is its `tagName`, with its `className` as the class and each of its `attributes` as the HTML attribute it names, such as `<strong>` for `core/bold` and `<a href="…">` for `core/link`. Do not add other classes or styles to it.
+- Some formats save a fixed style:
+    - `core/underline`: `<span style="text-decoration: underline;">`.
+    - `core/text-color` colors part of the text, instead of the block's `textColor` or `style`. A text color from the palette is `<mark style="background-color:rgba(0, 0, 0, 0)" class="has-inline-color has-<slug>-color">`. For a text color that is not in the palette, add it to the style, as in `style="background-color:rgba(0, 0, 0, 0);color:#1e73be"`, with only `has-inline-color` as the class. For a background color, replace `rgba(0, 0, 0, 0)` with the color's value, also for a color from the palette, as in `style="background-color:#fbfaf3"`.
 - Escape `&`, `<`, and `>` in text as `&amp;`, `&lt;`, and `&gt;`.
 - A new paragraph is a new `core/paragraph` block, not `<br><br>`. A heading is a `core/heading` block, not bold text.
+
+```html
+<!-- wp:paragraph -->
+<p>Press <kbd>Ctrl</kbd>+<kbd>S</kbd> to save. <mark style="background-color:rgba(0, 0, 0, 0)" class="has-inline-color has-accent-1-color">Palette color</mark>, <mark style="background-color:rgba(0, 0, 0, 0);color:#1e73be" class="has-inline-color">custom color</mark>, <mark style="background-color:#fbfaf3" class="has-inline-color">background</mark>, and <span style="text-decoration: underline;">underline</span>.</p>
+<!-- /wp:paragraph -->
+```
 
 ## Media
 

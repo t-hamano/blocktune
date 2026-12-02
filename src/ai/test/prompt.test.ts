@@ -78,7 +78,9 @@ describe( 'buildSystemPrompt', () => {
 
 	it( 'adds the site information after the rules', () => {
 		const prompt = buildSystemPrompt( '# Title\n', '## Blocks\n\n- `my-plugin/card`\n' );
-		expect( prompt ).toContain( '<site-info> describes the blocks and the theme.json settings' );
+		expect( prompt ).toContain(
+			'<site-info> describes the blocks, the inline formats, and the theme.json settings'
+		);
 		expect( prompt ).toMatch(
 			/<\/skill>\n\n<site-info>\n## Blocks\n\n- `my-plugin\/card`\n<\/site-info>$/
 		);

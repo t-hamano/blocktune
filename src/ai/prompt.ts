@@ -61,7 +61,7 @@ export function buildSystemPrompt(
 	);
 	if ( siteInfo ) {
 		lines.push(
-			'<site-info> describes the blocks and the theme.json settings of this site. The skill explains how to read it.'
+			'<site-info> describes the blocks, the inline formats, and the theme.json settings of this site. The skill explains how to read it.'
 		);
 	}
 	return [

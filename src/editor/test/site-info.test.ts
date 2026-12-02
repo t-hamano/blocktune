@@ -12,6 +12,7 @@ import { store as blockEditorStore } from '@wordpress/block-editor';
 import { registerCoreBlocks } from '@wordpress/block-library';
 import { registerBlockStyle, registerBlockType } from '@wordpress/blocks';
 import { dispatch } from '@wordpress/data';
+import { registerFormatType } from '@wordpress/rich-text';
 
 /**
  * Internal dependencies
@@ -88,6 +89,24 @@ beforeAll( () => {
 		save: () => null,
 	} );
 	registerBlockStyle( 'my-plugin/card', { name: 'outlined', label: 'Outlined' } );
+	registerFormatType( 'core/bold', { title: 'Bold', tagName: 'strong', className: null } );
+	registerFormatType( 'core/text-color', {
+		title: 'Highlight',
+		tagName: 'mark',
+		className: 'has-inline-color',
+		attributes: { style: 'style', class: 'class' },
+	} );
+	registerFormatType( 'core/unknown', {
+		title: 'Clear Unknown Formatting',
+		tagName: '*',
+		className: null,
+	} );
+	registerFormatType( 'my-plugin/marker', {
+		title: 'Marker',
+		tagName: 'span',
+		className: 'my-marker',
+		attributes: { tone: 'data-tone' },
+	} );
 	dispatch( blockEditorStore ).updateSettings( { __experimentalFeatures: features } );
 } );
 
@@ -119,6 +138,19 @@ describe( 'getSiteInfo', () => {
 		const styles = JSON.parse( section( getSiteInfo(), 'Block styles' ) );
 		expect( styles[ 'my-plugin/card' ] ).toEqual( [ 'outlined' ] );
 		expect( styles[ 'core/button' ] ).toEqual( [ 'fill', 'outline' ] );
+	} );
+
+	it( 'describes every format by what it saves', () => {
+		const formats = JSON.parse( section( getSiteInfo(), 'Formats' ) );
+		expect( formats ).toContainEqual( { name: 'core/bold', title: 'Bold', tagName: 'strong' } );
+		expect( formats ).toContainEqual( {
+			name: 'my-plugin/marker',
+			title: 'Marker',
+			tagName: 'span',
+			className: 'my-marker',
+			attributes: { tone: 'data-tone' },
+		} );
+		expect( formats.map( ( { name }: { name: string } ) => name ) ).not.toContain( 'core/unknown' );
 	} );
 
 	it( 'passes the theme.json settings', () => {
