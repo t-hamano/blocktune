@@ -237,7 +237,7 @@ tests:
 
   - description: Write on an empty page that has a title
     vars:
-      request: Create an About Me page. I'm Mika, a freelance web designer in Osaka. I love coffee and long bike rides.
+      request: Create an About Me page. I'm Taro, a freelance web designer in Tokyo. I love coffee and long bike rides.
       title: About Me
       document: ''
     assert:
@@ -250,5 +250,5 @@ tests:
         config:
           # The page is written, without the title repeated as its heading.
           blocks: [core/paragraph]
-          text: [Osaka]
+          text: [Tokyo]
           absent: ['>About Me</h']
