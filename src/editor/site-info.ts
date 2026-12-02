@@ -119,33 +119,25 @@ function mergeSettings( settings: Settings ): Settings {
 }
 
 /**
- * Describes the inline formats users can apply to text. Core formats are
- * the same on every site and known to the model, so they are listed by
- * name. A format from a plugin is described by what it saves: its element,
- * its class, and the HTML attributes of its attributes. `core/unknown`
- * only keeps HTML that no other format matches, so it is left out.
+ * Describes the inline formats users can apply to text by what they save:
+ * the element, the class, and the HTML attributes of their attributes.
+ * Any format can be unregistered or added, so core formats are described
+ * like the others. `core/unknown` only keeps HTML that no other format
+ * matches, so it is left out.
  *
- * @return The core formats and the formats from plugins.
+ * @return The formats.
  */
-function getFormats(): { core: string[]; plugins: Record< string, unknown >[] } {
-	const formatTypes = [ ...select( richTextStore ).getFormatTypes() ]
+function getFormats(): Record< string, unknown >[] {
+	return [ ...select( richTextStore ).getFormatTypes() ]
 		.filter( ( { name } ) => name !== 'core/unknown' )
-		.sort( ( a, b ) => a.name.localeCompare( b.name ) );
-	const isCore = ( name: string ) => name.startsWith( 'core/' );
-	return {
-		core: formatTypes
-			.filter( ( { name } ) => isCore( name ) )
-			.map( ( { name } ) => name.slice( 'core/'.length ) ),
-		plugins: formatTypes
-			.filter( ( { name } ) => ! isCore( name ) )
-			.map( ( { name, title, tagName, className, attributes } ) => ( {
-				name,
-				title,
-				tagName,
-				...( className ? { className } : {} ),
-				...( attributes && Object.keys( attributes ).length ? { attributes } : {} ),
-			} ) ),
-	};
+		.sort( ( a, b ) => a.name.localeCompare( b.name ) )
+		.map( ( { name, title, tagName, className, attributes } ) => ( {
+			name,
+			title,
+			tagName,
+			...( className ? { className } : {} ),
+			...( attributes && Object.keys( attributes ).length ? { attributes } : {} ),
+		} ) );
 }
 
 /**
@@ -179,7 +171,6 @@ export function getSiteInfo(): string {
 	);
 	const core = blockTypes.filter( isCore ).map( ( { name } ) => name.slice( 'core/'.length ) );
 	const plugins = blockTypes.filter( ( blockType ) => ! isCore( blockType ) ).map( describeBlock );
-	const formats = getFormats();
 
 	return [
 		'## Core blocks',
@@ -194,13 +185,9 @@ export function getSiteInfo(): string {
 		'',
 		JSON.stringify( styles ),
 		'',
-		'## Core formats',
+		'## Formats',
 		'',
-		formats.core.join( ', ' ),
-		'',
-		'## Formats from plugins',
-		'',
-		JSON.stringify( formats.plugins ),
+		JSON.stringify( getFormats() ),
 		'',
 		'## theme.json settings',
 		'',

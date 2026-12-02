@@ -140,20 +140,17 @@ describe( 'getSiteInfo', () => {
 		expect( styles[ 'core/button' ] ).toEqual( [ 'fill', 'outline' ] );
 	} );
 
-	it( 'lists core formats by name', () => {
-		expect( section( getSiteInfo(), 'Core formats' ) ).toBe( 'bold, footnote, text-color' );
-	} );
-
-	it( 'describes formats from plugins by what they save', () => {
-		expect( JSON.parse( section( getSiteInfo(), 'Formats from plugins' ) ) ).toEqual( [
-			{
-				name: 'my-plugin/marker',
-				title: 'Marker',
-				tagName: 'span',
-				className: 'my-marker',
-				attributes: { tone: 'data-tone' },
-			},
-		] );
+	it( 'describes every format by what it saves', () => {
+		const formats = JSON.parse( section( getSiteInfo(), 'Formats' ) );
+		expect( formats ).toContainEqual( { name: 'core/bold', title: 'Bold', tagName: 'strong' } );
+		expect( formats ).toContainEqual( {
+			name: 'my-plugin/marker',
+			title: 'Marker',
+			tagName: 'span',
+			className: 'my-marker',
+			attributes: { tone: 'data-tone' },
+		} );
+		expect( formats.map( ( { name }: { name: string } ) => name ) ).not.toContain( 'core/unknown' );
 	} );
 
 	it( 'passes the theme.json settings', () => {
