@@ -4,6 +4,7 @@
 import { store as blockEditorStore } from '@wordpress/block-editor';
 import { getBlockTypes, store as blocksStore, type BlockType } from '@wordpress/blocks';
 import { select } from '@wordpress/data';
+import { store as richTextStore } from '@wordpress/rich-text';
 
 /**
  * Internal dependencies
@@ -118,9 +119,39 @@ function mergeSettings( settings: Settings ): Settings {
 }
 
 /**
+ * Describes the inline formats users can apply to text. Core formats are
+ * the same on every site and known to the model, so they are listed by
+ * name. A format from a plugin is described by what it saves: its element,
+ * its class, and the HTML attributes of its attributes. `core/unknown`
+ * only keeps HTML that no other format matches, so it is left out.
+ *
+ * @return The core formats and the formats from plugins.
+ */
+function getFormats(): { core: string[]; plugins: Record< string, unknown >[] } {
+	const formatTypes = [ ...select( richTextStore ).getFormatTypes() ]
+		.filter( ( { name } ) => name !== 'core/unknown' )
+		.sort( ( a, b ) => a.name.localeCompare( b.name ) );
+	const isCore = ( name: string ) => name.startsWith( 'core/' );
+	return {
+		core: formatTypes
+			.filter( ( { name } ) => isCore( name ) )
+			.map( ( { name } ) => name.slice( 'core/'.length ) ),
+		plugins: formatTypes
+			.filter( ( { name } ) => ! isCore( name ) )
+			.map( ( { name, title, tagName, className, attributes } ) => ( {
+				name,
+				title,
+				tagName,
+				...( className ? { className } : {} ),
+				...( attributes && Object.keys( attributes ).length ? { attributes } : {} ),
+			} ) ),
+	};
+}
+
+/**
  * Describes the site for the model: the blocks users can insert, their
- * block styles, and the `theme.json` settings with the presets the editor
- * offers.
+ * block styles, the inline formats, and the `theme.json` settings with the
+ * presets the editor offers.
  * Core blocks are the same on every site and known to the model, so they
  * are listed by name. The skill explains how to read the rest.
  *
@@ -148,6 +179,7 @@ export function getSiteInfo(): string {
 	);
 	const core = blockTypes.filter( isCore ).map( ( { name } ) => name.slice( 'core/'.length ) );
 	const plugins = blockTypes.filter( ( blockType ) => ! isCore( blockType ) ).map( describeBlock );
+	const formats = getFormats();
 
 	return [
 		'## Core blocks',
@@ -161,6 +193,14 @@ export function getSiteInfo(): string {
 		'## Block styles',
 		'',
 		JSON.stringify( styles ),
+		'',
+		'## Core formats',
+		'',
+		formats.core.join( ', ' ),
+		'',
+		'## Formats from plugins',
+		'',
+		JSON.stringify( formats.plugins ),
 		'',
 		'## theme.json settings',
 		'',

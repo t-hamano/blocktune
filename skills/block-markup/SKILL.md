@@ -75,7 +75,7 @@ The editor rebuilds each block from its attributes and compares the result with 
 
 ## Site information
 
-`<site-info>` lists the core blocks users can insert, without the `core/` prefix; the blocks from plugins, as in their `block.json`, with attributes that supports add, such as `className`, `style`, `textColor`, and `align`; the block styles of each block, for `className` as `is-style-<name>`; and the `theme.json` settings, merged from WordPress, the theme, and the user.
+`<site-info>` lists the core blocks users can insert, without the `core/` prefix; the blocks from plugins, as in their `block.json`, with attributes that supports add, such as `className`, `style`, `textColor`, and `align`; the block styles of each block, for `className` as `is-style-<name>`; the core inline formats, without the `core/` prefix; the formats from plugins, with what they save; and the `theme.json` settings, merged from WordPress, the theme, and the user.
 
 - Each preset list has the presets that users can choose, from WordPress, the theme, and the user. Use each preset by its slug:
 
@@ -137,12 +137,26 @@ Some blocks are only valid inside a certain parent, and some parents only take c
 
 ## Text inside blocks
 
-- Text in a block is inline HTML. Use `<strong>`, `<em>`, `<a href="…">`, `<code>`, `<s>`, `<sub>`, `<sup>`, `<kbd>` (keyboard input), and `<br>`, not `<b>`, `<i>`, `<u>`, or `<div>`.
-- Color part of the text with `<mark>`, as the editor's Highlight button saves it, not with the block's `textColor` or `style`. Use these classes and styles exactly:
+- Text in a block is inline HTML: text, the inline formats in `<site-info>`, and `<br>`. Use only those formats, not `<b>`, `<i>`, `<u>`, `<div>`, or other HTML.
+- The core formats save these elements:
+
+| Format | HTML |
+| --- | --- |
+| `bold` | `<strong>` |
+| `italic` | `<em>` |
+| `link` | `<a href="…">` |
+| `code` | `<code>` |
+| `strikethrough` | `<s>` |
+| `subscript`, `superscript` | `<sub>`, `<sup>` |
+| `keyboard` | `<kbd>` |
+| `underline` | `<span style="text-decoration: underline;">` |
+| `text-color` | `<mark>`, as below |
+
+- A format from a plugin is its `tagName`, with its `className` as the class and each of its `attributes` as the HTML attribute it names, as in `<span class="my-marker">`. Do not add other classes or styles to it.
+- Color part of the text with `text-color`, not with the block's `textColor` or `style`. Use these classes and styles exactly:
     - A text color from the palette: `<mark style="background-color:rgba(0, 0, 0, 0)" class="has-inline-color has-<slug>-color">`.
     - A text color that is not in the palette: add it to the style, as in `style="background-color:rgba(0, 0, 0, 0);color:#1e73be"`, with only `has-inline-color` as the class.
     - A background color: replace `rgba(0, 0, 0, 0)` with the color's value, also for a color from the palette, as in `style="background-color:#fbfaf3"`.
-- Underline text with `<span style="text-decoration: underline;">`. Do not use `<span style>` for anything else.
 - Escape `&`, `<`, and `>` in text as `&amp;`, `&lt;`, and `&gt;`.
 - A new paragraph is a new `core/paragraph` block, not `<br><br>`. A heading is a `core/heading` block, not bold text.
 

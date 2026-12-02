@@ -14,6 +14,8 @@ import {
 } from '@wordpress/blocks';
 import { dispatch, select } from '@wordpress/data';
 import { create } from '@wordpress/rich-text';
+// Registers the core formats, which the site information lists, as the editor does.
+import '@wordpress/format-library';
 
 /**
  * Internal dependencies
