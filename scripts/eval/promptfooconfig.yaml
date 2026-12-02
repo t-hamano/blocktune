@@ -269,6 +269,11 @@ tests:
         metric: expected
         config:
           # Only the selected text has the color, as the editor's Highlight
-          # button saves it, not the whole paragraph.
-          text: [has-inline-color has-accent-1-color, three months</mark>, Last spring]
+          # button saves it, not the whole paragraph. The transparent
+          # background keeps the browser from showing `<mark>` in yellow.
+          text:
+            - has-inline-color has-accent-1-color
+            - background-color:rgba(0, 0, 0, 0)
+            - '>three months</mark>'
+            - Last spring
           absent: ['"textColor"']
