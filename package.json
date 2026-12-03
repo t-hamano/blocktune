@@ -1,6 +1,6 @@
 {
 	"name": "blocktune",
-	"version": "0.1.0",
+	"version": "1.0.0",
 	"description": "Select blocks or text in the block editor and edit them by chatting with AI.",
 	"author": "Aki Hamano",
 	"license": "GPL-2.0-or-later",

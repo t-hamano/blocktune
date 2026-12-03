@@ -4,7 +4,7 @@
  * Description: Select blocks or text in the block editor and edit them by chatting with AI.
  * Requires at least: 7.1
  * Requires PHP: 8.3
- * Version: 0.1.0
+ * Version: 1.0.0
  * Author: Aki Hamano
  * Author URI: https://github.com/t-hamano
  * License: GPL2 or later
