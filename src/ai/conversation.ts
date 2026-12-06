@@ -20,6 +20,13 @@ export type UserChatMessage = {
 	 */
 	context?: string;
 	/**
+	 * The context with the whole document, or its outline, in place of the
+	 * changes since the answer before. It is sent instead of `context` when
+	 * the messages before this one are no longer sent to the model. Omitted
+	 * when it is the same as `context`, or the document was not available.
+	 */
+	fullContext?: string;
+	/**
 	 * The document when the message was sent. With the context, the model
 	 * has seen the whole document as it was then, with the reference IDs of
 	 * its blocks. Omitted when the document was not available.
@@ -86,7 +93,13 @@ export type Conversation = {
 };
 
 export type ConversationAction =
-	| { type: 'START'; text: string; context?: string; document?: string }
+	| {
+			type: 'START';
+			text: string;
+			context?: string;
+			fullContext?: string;
+			document?: string;
+	  }
 	| { type: 'APPEND_TEXT'; text: string }
 	| { type: 'DISCARD_TEXT'; text: string }
 	| { type: 'ACTIVITY'; activity: AiActivity }
@@ -102,8 +115,8 @@ export type ConversationAction =
 
 /**
  * How many tokens a conversation may use before the user is asked to start
- * a new one. Every message sends the whole conversation again, so each
- * answer costs more than the one before.
+ * a new one. Every message sends the conversation again, so each answer
+ * costs more than the one before.
  */
 export const CONVERSATION_TOKEN_LIMIT = 300000;
 
@@ -163,6 +176,9 @@ export function conversationReducer(
 						role: 'user',
 						text: action.text,
 						...( action.context === undefined ? {} : { context: action.context } ),
+						...( action.fullContext === undefined || action.fullContext === action.context
+							? {}
+							: { fullContext: action.fullContext } ),
 						...( action.document === undefined ? {} : { document: action.document } ),
 					},
 					{
@@ -310,38 +326,129 @@ export function getLastSeenDocument( messages: ChatMessage[] ): SeenDocument | n
 }
 
 /**
+ * Above this many characters of earlier messages, about a quarter as many
+ * tokens, the conversation sent to the model starts again from a recent
+ * message. See `toAiMessages()`.
+ */
+export const HISTORY_LIMIT = 40000;
+
+/**
+ * How many of the last exchanges the conversation sent to the model keeps
+ * when it starts again.
+ */
+export const KEPT_EXCHANGES = 2;
+
+/**
+ * The conversation starts again only when what it leaves out is at least
+ * this many times what it sends again. The messages sent again are written
+ * to the prompt cache again, which costs more than reading them, so
+ * leaving out less would save less than that costs.
+ */
+const MIN_SAVING = 3;
+
+/**
+ * A question and its answer, as sent to the model.
+ */
+type Exchange = {
+	/**
+	 * The question and the answer, when there is one to send.
+	 */
+	messages: AiMessage[];
+	/**
+	 * The question with the whole document, for when it starts the
+	 * conversation sent to the model.
+	 */
+	first: AiMessage;
+	size: number;
+	firstSize: number;
+};
+
+/**
+ * Finds the exchange the conversation sent to the model starts with. The
+ * conversation is sent again with every message, so it grows with each
+ * one. When it grows past `HISTORY_LIMIT`, it starts again from the last
+ * `KEPT_EXCHANGES` exchanges, the first of them with the whole document,
+ * as the model would know the document from the exchanges left out. The
+ * exchange is found by going through the messages as they were sent, so it
+ * stays the same until the conversation grows past the limit again, and
+ * the prompt cache covers it in the meantime.
+ *
+ * @param exchanges The exchanges.
+ * @return The index of the first exchange to send.
+ */
+function findHistoryStart( exchanges: Exchange[] ): number {
+	let start = 0;
+	for ( let end = 1; end <= exchanges.length; end++ ) {
+		const sizeFrom = ( from: number ) =>
+			exchanges
+				.slice( from + 1, end )
+				.reduce( ( total, exchange ) => total + exchange.size, exchanges[ from ].firstSize );
+		const total = sizeFrom( start );
+		const next = end - KEPT_EXCHANGES;
+		if ( total <= HISTORY_LIMIT || next <= start ) {
+			continue;
+		}
+		const kept = sizeFrom( next );
+		if ( total - kept >= kept * MIN_SAVING ) {
+			start = next;
+		}
+	}
+	return start;
+}
+
+/**
  * Converts the conversation into the messages sent to the model. An
  * exchange whose answer failed is left out, together with its question, and
- * only the edits that changed the document are sent.
+ * only the edits that changed the document are sent. When the conversation
+ * is long, only its last exchanges are sent, the first of them with the
+ * whole document. See `findHistoryStart()`.
  *
  * @param messages The conversation's messages.
  * @return The messages for the model.
  */
 export function toAiMessages( messages: ChatMessage[] ): AiMessage[] {
-	const result: AiMessage[] = [];
+	const exchanges: Exchange[] = [];
 	messages.forEach( ( message, index ) => {
 		if ( message.role === 'user' ) {
 			const answer = messages[ index + 1 ];
 			if ( answer?.role === 'assistant' && answer.status === 'error' ) {
 				return;
 			}
-			result.push( {
+			const question: AiMessage = {
 				role: 'user',
 				text: toUserText( message.text, message.context ),
-			} );
-		} else if ( message.status !== 'error' ) {
-			const { edits, editRefs } = message;
-			// An answer stopped before it said anything has nothing to send.
-			if ( ! message.text && ! edits ) {
-				return;
-			}
-			result.push( {
-				role: 'assistant',
-				text: message.text,
-				...( edits ? { edits } : {} ),
-				...( editRefs?.some( ( refs ) => refs.length ) ? { editRefs } : {} ),
-			} );
+			};
+			const first: AiMessage =
+				message.fullContext === undefined
+					? question
+					: { role: 'user', text: toUserText( message.text, message.fullContext ) };
+			exchanges.push( { messages: [ question ], first, size: 0, firstSize: 0 } );
+			return;
 		}
+		const exchange = exchanges.at( -1 );
+		const { edits, editRefs } = message;
+		// An answer stopped before it said anything has nothing to send.
+		if ( ! exchange || message.status === 'error' || ( ! message.text && ! edits ) ) {
+			return;
+		}
+		exchange.messages.push( {
+			role: 'assistant',
+			text: message.text,
+			...( edits ? { edits } : {} ),
+			...( editRefs?.some( ( refs ) => refs.length ) ? { editRefs } : {} ),
+		} );
 	} );
-	return result;
+	for ( const exchange of exchanges ) {
+		exchange.size = JSON.stringify( exchange.messages ).length;
+		exchange.firstSize =
+			exchange.size + exchange.first.text.length - exchange.messages[ 0 ].text.length;
+	}
+	const start = exchanges.length ? findHistoryStart( exchanges ) : 0;
+	return exchanges
+		.slice( start )
+		.flatMap( ( exchange, index ) =>
+			index === 0 && start > 0
+				? [ exchange.first, ...exchange.messages.slice( 1 ) ]
+				: exchange.messages
+		);
 }

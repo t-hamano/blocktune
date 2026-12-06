@@ -340,6 +340,7 @@ async function sendMessage(
 		type: 'START',
 		text: request,
 		context: messageContext,
+		fullContext: buildMessageContext( context, null ),
 		document: context.document,
 	} );
 	let seenDocument: string | undefined = context.document;

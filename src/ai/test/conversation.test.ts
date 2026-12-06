@@ -11,6 +11,8 @@ import {
 	createConversation,
 	getConversationTokens,
 	getLastSeenDocument,
+	HISTORY_LIMIT,
+	KEPT_EXCHANGES,
 	toAiMessages,
 	type AssistantChatMessage,
 	type Conversation,
@@ -214,6 +216,78 @@ describe( 'toAiMessages', () => {
 			{ role: 'user', text: 'Four' },
 			{ role: 'assistant', text: 'Could not edit.' },
 		] );
+	} );
+} );
+
+describe( 'toAiMessages in a long conversation', () => {
+	/**
+	 * Builds a conversation of exchanges whose answers each have the given
+	 * number of characters. Each message after the first has its changes as
+	 * the context, and the whole document as the full context.
+	 *
+	 * @param sizes The sizes of the answers.
+	 * @return The messages.
+	 */
+	function converse( sizes: number[] ) {
+		return run(
+			...sizes.flatMap( ( size, index ): ConversationAction[] => [
+				{
+					type: 'START',
+					text: `Message ${ index }`,
+					context: index ? `<changes ${ index }>` : '<document 0>',
+					fullContext: `<document ${ index }>`,
+				},
+				{ type: 'APPEND_TEXT', text: 'x'.repeat( size ) },
+				{ type: 'FINISH', status: 'done' },
+			] )
+		).messages;
+	}
+
+	const userTexts = ( messages: ReturnType< typeof toAiMessages > ) =>
+		messages.filter( ( message ) => message.role === 'user' ).map( ( message ) => message.text );
+
+	it( 'sends the whole conversation while it is short', () => {
+		const sizes = [ 1000, 1000, 1000 ];
+		expect( userTexts( toAiMessages( converse( sizes ) ) ) ).toEqual( [
+			'<document 0>\n\nMessage 0',
+			'<changes 1>\n\nMessage 1',
+			'<changes 2>\n\nMessage 2',
+		] );
+	} );
+
+	it( 'starts again from the last exchanges with the whole document when it grows long', () => {
+		const size = HISTORY_LIMIT / 8;
+		const sizes = Array( 9 ).fill( size );
+		const sent = userTexts( toAiMessages( converse( sizes ) ) );
+		expect( sent ).toHaveLength( KEPT_EXCHANGES );
+		expect( sent[ 0 ] ).toBe(
+			`<document ${ 9 - KEPT_EXCHANGES }>\n\nMessage ${ 9 - KEPT_EXCHANGES }`
+		);
+		expect( sent[ 1 ] ).toBe( '<changes 8>\n\nMessage 8' );
+	} );
+
+	it( 'keeps the start of the conversation until it grows long again', () => {
+		const size = HISTORY_LIMIT / 8;
+		const first = toAiMessages( converse( Array( 9 ).fill( size ) ) );
+		const later = toAiMessages( converse( Array( 12 ).fill( size ) ) );
+		expect( later.slice( 0, first.length ) ).toEqual( first );
+		expect( userTexts( later ) ).toHaveLength( KEPT_EXCHANGES + 3 );
+	} );
+
+	it( 'sends the whole conversation when starting again would leave out little', () => {
+		// The last exchanges are most of the conversation.
+		const sizes = [ 1000, 1000, HISTORY_LIMIT / 2, HISTORY_LIMIT / 2 ];
+		expect( userTexts( toAiMessages( converse( sizes ) ) ) ).toHaveLength( 4 );
+	} );
+
+	it( 'keeps the full context only when it differs', () => {
+		const { messages } = run( {
+			type: 'START',
+			text: 'One',
+			context: '<document>',
+			fullContext: '<document>',
+		} );
+		expect( messages[ 0 ] ).not.toHaveProperty( 'fullContext' );
 	} );
 } );
 

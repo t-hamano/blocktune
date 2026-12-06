@@ -159,6 +159,8 @@ export function useAiChat( { ai, createTarget, getTitle }: UseAiChatArgs ): AiCh
 				type: 'START',
 				text: message,
 				context: messageContext,
+				// For when the messages before this one are no longer sent.
+				fullContext: context ? buildMessageContext( context, null ) : undefined,
 				document: context?.document,
 			} );
 
