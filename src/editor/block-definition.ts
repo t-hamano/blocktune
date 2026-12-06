@@ -7,11 +7,36 @@ import { getBlockType, type Block, type BlockType } from '@wordpress/blocks';
  * Internal dependencies
  */
 import type { BlockDefinition } from '../ai/edit-target';
+import { omitPaths, type OmitPath } from './omit-paths';
+
+/**
+ * The supports that only change how the editor shows or handles the
+ * block, not what it saves, such as the controls it shows by default.
+ */
+const OMITTED_SUPPORTS: OmitPath[] = [
+	[ '*', '__experimentalDefaultControls' ],
+	[ '__experimentalExposeControlsToChildren' ],
+	[ '__experimentalOnEnter' ],
+	[ '__experimentalOnMerge' ],
+	[ '__experimentalSelector' ],
+	[ '__experimentalSettings' ],
+	[ '__experimentalSlashInserter' ],
+	[ '__experimentalToolbar' ],
+	[ '__unstablePasteTextInline' ],
+	[ 'html' ],
+	[ 'interactivity' ],
+	[ 'listView' ],
+	[ 'lock' ],
+	[ 'renaming' ],
+	[ 'reusable' ],
+	[ 'splitting' ],
+];
 
 /**
  * Describes a block type the way its `block.json` does, with the
  * attributes that supports add. Local attributes, such as the `blob` of an
- * upload, are never saved, so they are left out.
+ * upload, are never saved, so they are left out, and so are the supports
+ * that only the editor uses.
  *
  * @param blockType The block type.
  * @return The description.
@@ -29,7 +54,7 @@ export function describeBlock( blockType: BlockType ): BlockDefinition {
 		ancestor: blockType.ancestor,
 		allowedBlocks: blockType.allowedBlocks,
 		attributes,
-		supports: blockType.supports,
+		supports: omitPaths( blockType.supports, OMITTED_SUPPORTS ),
 	};
 }
 
