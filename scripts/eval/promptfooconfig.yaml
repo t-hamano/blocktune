@@ -277,3 +277,42 @@ tests:
             - '>three months</mark>'
             - Last spring
           absent: ['"textColor"']
+
+  - description: Keep editing through a long conversation
+    # promptfoo would make a case of each follow-up in the list.
+    options:
+      disableVarExpansion: true
+    vars:
+      request: Add a section at the end with the heading "FAQ" and a paragraph answering "Do people work longer days?" with a short no.
+      followUp:
+        - Add "Async updates" to the list.
+        - Rename the "Pricing" heading to "Cost".
+        - 'After the first paragraph, add a quote: "We got our Fridays back." by a team lead.'
+        - Add a sentence to the paragraph under "Cost" saying that customer support kept five-day coverage with rotating shifts.
+        - In the FAQ, add a level 3 heading "What about customers?" with a one-sentence answer about the rotating shifts.
+        - Move the "What comes next" section to the very end, after the FAQ.
+        - Change the quote you added earlier to "We got our Fridays back, and our focus too."
+      document: file://documents/short-article.html
+    assert:
+      - type: javascript
+        value: file://assertions.mjs:edited
+        metric: edited
+      - type: javascript
+        value: file://assertions.mjs:expected
+        metric: expected
+        config:
+          # Every turn's edit is still in the document, and the last turn
+          # edited the quote of the fourth without adding another.
+          blocks: [core/quote]
+          text:
+            [
+              Async updates,
+              '>Cost</h',
+              rotating shifts,
+              '<h3',
+              'We got our Fridays back, and our focus too.',
+            ]
+          absent: ['>Pricing</h']
+          order:
+            ['>FAQ</h', What about customers?, '>What comes next</h', review it again next year]
+          count: { '<!-- wp:quote': 1, '<!-- wp:heading': 6 }

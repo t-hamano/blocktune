@@ -80,7 +80,7 @@ Each case also records, as metrics, the input tokens read at full price (`inputT
 
 The cases are the `tests` in [promptfooconfig.yaml](promptfooconfig.yaml), and their documents are in [documents/](documents/). Each case has:
 
-- `request`, what the user writes, and `followUp`, optional, what they write after the first answer.
+- `request`, what the user writes, and `followUp`, optional, what they write after the first answer, or a list of what they write next, each after the answer before it, for a long conversation. A case with a list needs `options: { disableVarExpansion: true }`, or promptfoo makes a case of each item.
 - `document`, the post as block markup. It can be empty, as for a new post.
 - `title`, optional, the title of the post, sent the way the sidebar sends it. Without it, no title is sent, as for a template.
 - `select`, optional: `block` is the path of a block (`[ 2 ]` for the third top-level block, `[ 0, 1 ]` for the second inner block of the first), `to` ends a range of blocks, and `text` selects that text inside the block's content.

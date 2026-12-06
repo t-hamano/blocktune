@@ -60,9 +60,10 @@ export type EvalCase = {
 	 */
 	request: string;
 	/**
-	 * What the user writes after the first answer, for a second turn.
+	 * What the user writes after the first answer, for a second turn, or a
+	 * list of messages, each sent after the answer before it.
 	 */
-	followUp?: string;
+	followUp?: string | string[];
 	/**
 	 * The document, as block markup.
 	 */
@@ -442,7 +443,7 @@ export async function runCase(
 	const started = Date.now();
 	let conversation = createConversation();
 	const turns: TurnResult[] = [];
-	for ( const request of [ evalCase.request, evalCase.followUp ] ) {
+	for ( const request of [ evalCase.request, evalCase.followUp ?? [] ].flat() ) {
 		if ( ! request ) {
 			continue;
 		}
