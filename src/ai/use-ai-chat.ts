@@ -89,7 +89,10 @@ function useFrameBufferedText( onCommit: ( text: string ) => void ) {
  * The first message carries the whole document, and later ones carry only
  * the blocks that changed since the last answer, and the blocks the model
  * added, whose reference IDs it has not seen. The conversation grows at its
- * end only, so the prompt cache covers what came before.
+ * end only, so the prompt cache covers what came before. The site info in
+ * the system prompt is read once per conversation for the same reason, so a
+ * change to the site, such as a new block style, does not invalidate the
+ * cache in the middle of a conversation.
  *
  * @param args              Arguments.
  * @param args.ai           The host's connection to the model.
@@ -107,6 +110,9 @@ export function useAiChat( { ai, createTarget, getTitle }: UseAiChatArgs ): AiCh
 	const controllerRef = useRef< AbortController | null >( null );
 	// Reads the document when the answer being streamed ends.
 	const readDocumentRef = useRef< ( () => string | undefined ) | null >( null );
+	// The site info of this conversation, read with its first message that
+	// has the document.
+	const siteInfoRef = useRef< string | null >( null );
 	const appendText = useCallback(
 		( text: string ) => updateConversation( { type: 'APPEND_TEXT', text } ),
 		[]
@@ -139,6 +145,7 @@ export function useAiChat( { ai, createTarget, getTitle }: UseAiChatArgs ): AiCh
 					text: toUserText( message, messageContext ),
 				},
 			];
+			const siteInfo = context ? ( siteInfoRef.current ??= getSiteInfo() ) : null;
 			const controller = new AbortController();
 			controllerRef.current = controller;
 			// The document as the model knows it: as sent, with the model's
@@ -160,7 +167,7 @@ export function useAiChat( { ai, createTarget, getTitle }: UseAiChatArgs ): AiCh
 			const isCurrent = () => controllerRef.current === controller && ! controller.signal.aborted;
 
 			ai.chat( {
-				system: buildSystemPrompt( context?.document ?? null, context ? getSiteInfo() : null ),
+				system: buildSystemPrompt( context?.document ?? null, siteInfo ),
 				messages,
 				signal: controller.signal,
 				// The model reads the document as it is now, with its edits.
@@ -283,6 +290,7 @@ export function useAiChat( { ai, createTarget, getTitle }: UseAiChatArgs ): AiCh
 		controllerRef.current = null;
 		controller?.abort();
 		discardBufferedText();
+		siteInfoRef.current = null;
 		updateConversation( { type: 'RESET' } );
 	}, [ discardBufferedText ] );
 
