@@ -98,20 +98,59 @@ function mergeLevel( settings: Settings, global: Settings | null ): Settings {
 }
 
 /**
+ * Leaves out of one level of the settings what only changes how the site
+ * shows the blocks, not the block markup: the content and wide sizes of
+ * the layout, the padding of full-width blocks, fluid font sizes, and the
+ * scale the spacing presets were made from.
+ *
+ * @param settings The settings of the level.
+ * @return The settings without them.
+ */
+function leaveOutRendering( settings: Settings ): Settings {
+	const { useRootPaddingAwareAlignments: _, ...result } = settings;
+	if ( result.layout && typeof result.layout === 'object' ) {
+		const { contentSize: __, wideSize: ___, ...layout } = result.layout;
+		if ( Object.keys( layout ).length ) {
+			result.layout = layout;
+		} else {
+			delete result.layout;
+		}
+	}
+	if ( result.typography && typeof result.typography === 'object' ) {
+		const { fluid: __, ...typography } = result.typography;
+		if ( Array.isArray( typography.fontSizes ) ) {
+			typography.fontSizes = typography.fontSizes.map(
+				( { fluid: ___, ...size }: Preset ) => size
+			);
+		}
+		result.typography = typography;
+	}
+	if ( result.spacing && typeof result.spacing === 'object' ) {
+		const { spacingScale: __, ...spacing } = result.spacing;
+		result.spacing = spacing;
+	}
+	return result;
+}
+
+/**
  * Gives the model the `theme.json` settings with each preset list as the
  * presets the editor offers, at the top level and in the settings of each
  * block. The block markup refers to a preset only by its slug, so where
- * it comes from does not matter.
+ * it comes from does not matter. What only changes how the site shows the
+ * blocks is left out.
  *
  * @param settings The settings, as the editor has them.
  * @return The settings for the model.
  */
 function mergeSettings( settings: Settings ): Settings {
-	const result = mergeLevel( settings, null );
+	const result = leaveOutRendering( mergeLevel( settings, null ) );
 	if ( settings.blocks && typeof settings.blocks === 'object' ) {
 		result.blocks = Object.fromEntries(
 			Object.entries( settings.blocks as Record< string, Settings > ).map(
-				( [ name, blockSettings ] ) => [ name, mergeLevel( blockSettings, settings ) ]
+				( [ name, blockSettings ] ) => [
+					name,
+					leaveOutRendering( mergeLevel( blockSettings, settings ) ),
+				]
 			)
 		);
 	}
