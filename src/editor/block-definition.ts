@@ -7,53 +7,30 @@ import { getBlockType, type Block, type BlockType } from '@wordpress/blocks';
  * Internal dependencies
  */
 import type { BlockDefinition } from '../ai/edit-target';
+import { omitPaths, type OmitPath } from './omit-paths';
 
 /**
- * Supports that only change how the editor shows or handles the block,
- * not what it saves.
+ * The supports that only change how the editor shows or handles the
+ * block, not what it saves, such as the controls it shows by default.
  */
-const EDITOR_SUPPORTS = new Set( [
-	'__experimentalExposeControlsToChildren',
-	'__experimentalOnEnter',
-	'__experimentalOnMerge',
-	'__experimentalSelector',
-	'__experimentalSettings',
-	'__experimentalSlashInserter',
-	'__experimentalToolbar',
-	'__unstablePasteTextInline',
-	'html',
-	'interactivity',
-	'listView',
-	'lock',
-	'renaming',
-	'reusable',
-	'splitting',
-] );
-
-/**
- * Leaves out of the supports what only the editor uses: the supports in
- * `EDITOR_SUPPORTS`, and in each support, the controls the editor shows
- * by default.
- *
- * @param supports The supports of the block type.
- * @return The supports that change what the block saves.
- */
-function describeSupports( supports: BlockType[ 'supports' ] ): BlockType[ 'supports' ] {
-	if ( ! supports ) {
-		return supports;
-	}
-	return Object.fromEntries(
-		Object.entries( supports )
-			.filter( ( [ key ] ) => ! EDITOR_SUPPORTS.has( key ) )
-			.map( ( [ key, value ] ) => {
-				if ( ! value || typeof value !== 'object' || Array.isArray( value ) ) {
-					return [ key, value ];
-				}
-				const { __experimentalDefaultControls: _, ...rest } = value as Record< string, unknown >;
-				return [ key, rest ];
-			} )
-	);
-}
+const OMITTED_SUPPORTS: OmitPath[] = [
+	[ '*', '__experimentalDefaultControls' ],
+	[ '__experimentalExposeControlsToChildren' ],
+	[ '__experimentalOnEnter' ],
+	[ '__experimentalOnMerge' ],
+	[ '__experimentalSelector' ],
+	[ '__experimentalSettings' ],
+	[ '__experimentalSlashInserter' ],
+	[ '__experimentalToolbar' ],
+	[ '__unstablePasteTextInline' ],
+	[ 'html' ],
+	[ 'interactivity' ],
+	[ 'listView' ],
+	[ 'lock' ],
+	[ 'renaming' ],
+	[ 'reusable' ],
+	[ 'splitting' ],
+];
 
 /**
  * Describes a block type the way its `block.json` does, with the
@@ -77,7 +54,7 @@ export function describeBlock( blockType: BlockType ): BlockDefinition {
 		ancestor: blockType.ancestor,
 		allowedBlocks: blockType.allowedBlocks,
 		attributes,
-		supports: describeSupports( blockType.supports ),
+		supports: omitPaths( blockType.supports, OMITTED_SUPPORTS ),
 	};
 }
 

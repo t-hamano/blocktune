@@ -10,6 +10,7 @@ import { store as richTextStore } from '@wordpress/rich-text';
  * Internal dependencies
  */
 import { describeBlock } from './block-definition';
+import { omitPaths, type OmitPath } from './omit-paths';
 
 type Settings = Record< string, any >;
 
@@ -29,6 +30,22 @@ const PRESETS = [
 	[ 'shadow', 'presets', 'defaultPresets' ],
 	[ 'dimensions', 'aspectRatios', 'defaultAspectRatios' ],
 ] as const;
+
+/**
+ * The `theme.json` settings that only change how the site shows the
+ * blocks, not the block markup: the padding of full-width blocks, the
+ * content and wide sizes of the layout, fluid font sizes, and the scale
+ * the spacing presets were made from. They are left out at the top level
+ * and in the settings of each block.
+ */
+const OMITTED_SETTINGS: OmitPath[] = [
+	[ 'useRootPaddingAwareAlignments' ],
+	[ 'layout', 'contentSize' ],
+	[ 'layout', 'wideSize' ],
+	[ 'typography', 'fluid' ],
+	[ 'typography', 'fontSizes', 'fluid' ],
+	[ 'spacing', 'spacingScale' ],
+];
 
 /**
  * Where presets come from, in the order WordPress applies them: a preset
@@ -98,58 +115,23 @@ function mergeLevel( settings: Settings, global: Settings | null ): Settings {
 }
 
 /**
- * Leaves out of one level of the settings what only changes how the site
- * shows the blocks, not the block markup: the content and wide sizes of
- * the layout, the padding of full-width blocks, fluid font sizes, and the
- * scale the spacing presets were made from.
- *
- * @param settings The settings of the level.
- * @return The settings without them.
- */
-function leaveOutRendering( settings: Settings ): Settings {
-	const { useRootPaddingAwareAlignments: _, ...result } = settings;
-	if ( result.layout && typeof result.layout === 'object' ) {
-		const { contentSize: __, wideSize: ___, ...layout } = result.layout;
-		if ( Object.keys( layout ).length ) {
-			result.layout = layout;
-		} else {
-			delete result.layout;
-		}
-	}
-	if ( result.typography && typeof result.typography === 'object' ) {
-		const { fluid: __, ...typography } = result.typography;
-		if ( Array.isArray( typography.fontSizes ) ) {
-			typography.fontSizes = typography.fontSizes.map(
-				( { fluid: ___, ...size }: Preset ) => size
-			);
-		}
-		result.typography = typography;
-	}
-	if ( result.spacing && typeof result.spacing === 'object' ) {
-		const { spacingScale: __, ...spacing } = result.spacing;
-		result.spacing = spacing;
-	}
-	return result;
-}
-
-/**
  * Gives the model the `theme.json` settings with each preset list as the
  * presets the editor offers, at the top level and in the settings of each
  * block. The block markup refers to a preset only by its slug, so where
- * it comes from does not matter. What only changes how the site shows the
- * blocks is left out.
+ * it comes from does not matter. The settings in `OMITTED_SETTINGS` are left
+ * out.
  *
  * @param settings The settings, as the editor has them.
  * @return The settings for the model.
  */
 function mergeSettings( settings: Settings ): Settings {
-	const result = leaveOutRendering( mergeLevel( settings, null ) );
+	const result = omitPaths( mergeLevel( settings, null ), OMITTED_SETTINGS );
 	if ( settings.blocks && typeof settings.blocks === 'object' ) {
 		result.blocks = Object.fromEntries(
 			Object.entries( settings.blocks as Record< string, Settings > ).map(
 				( [ name, blockSettings ] ) => [
 					name,
-					leaveOutRendering( mergeLevel( blockSettings, settings ) ),
+					omitPaths( mergeLevel( blockSettings, settings ), OMITTED_SETTINGS ),
 				]
 			)
 		);
